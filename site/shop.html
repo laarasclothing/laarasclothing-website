@@ -279,9 +279,8 @@ function totals(){
   const measure=document.getElementById('measure').checked, express=document.getElementById('express').checked;
   const exp=express&&sub?Math.max(49,Math.round(sub*.2)):0;
   const pickup=59, dlv=0, meas=measure?50:0; // 26 Nov 2026: flat ₹59 pickup + delivery, trial free
-  const offer=sub>0?Math.min(100,sub):0;
-  const grand=sub+exp+meas+pickup+dlv-pickup-dlv-offer; // launch offer: free pickup & delivery + ₹100 off
-  return {sub,items,quote,lines,trial,measure,express,exp,pickup,dlv,meas,offer,grand:Math.max(0,grand)};
+  const grand=sub+exp+meas+pickup+dlv; // no offers for now (removed 3 Dec 2026)
+  return {sub,items,quote,lines,trial,measure,express,exp,pickup,dlv,meas,grand:Math.max(0,grand)};
 }
 function render(){
   document.querySelectorAll('.item').forEach(el=>{const k=el.dataset.k,on=!!cart[k];el.classList.toggle('on',on);
@@ -302,9 +301,8 @@ function render(){
   document.getElementById('tot').innerHTML=
     row('Stitching',rs(T.sub))+(T.exp?row('Express (+20%)',rs(T.exp)):'')+(T.meas?row('Measurement visit',rs(T.meas)):'')+
     row('Pickup + delivery',rs(T.pickup))+row(T.trial?'Trial at your door':'Trial skipped',T.trial?'Free':'—')+
-    row('Launch offer: free pickup &amp; delivery','−'+rs(T.pickup+T.dlv),'off')+(T.offer?row('Launch offer: ₹100 off','−'+rs(T.offer),'off'):'')+
     row('Estimated total',rs(T.grand),'g');
-  document.getElementById('quoteNote').textContent=(T.quote?'Lehenga, bridal, sherwani and designer pieces are priced after we see your design. ':'')+'Launch offer applies to the first 500 orders (one per customer).';
+  document.getElementById('quoteNote').textContent=T.quote?'Lehenga, bridal, sherwani and designer pieces are priced after we see your design.':'';
   save();
 }
 document.addEventListener('change',e=>{const t=e.target;
@@ -335,7 +333,7 @@ placeBtn.onclick=async()=>{
   const id='LS-'+pad(d.getDate())+pad(d.getMonth()+1)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
   const itemLines=T.lines.map(([k,L],i)=>`${i+1}. ${L.name} × ${L.q} — ${L.amt==null?'By quote':(L.from?'from ':'')+rs(L.amt)}`+(L.parts.length?`\n   ${L.parts.join(', ')}`:'')).join('\n');
   const extras=[T.exp?`Express ${rs(T.exp)}`:'',T.meas?`Measurement visit ${rs(T.meas)}`:''].filter(Boolean).join('; ')||'None';
-  const delivery=(T.trial?'Free trial at the door':'Trial skipped')+'; pickup + delivery ₹59; launch offer: free pickup & delivery + ₹100 off';
+  const delivery=(T.trial?'Free trial at the door':'Trial skipped')+'; pickup + delivery ₹59';
   const total=rs(T.grand)+(T.quote?' + quote items':'');
   let m=`*New order — Laara's Studio*\nRef: ${id}\n\n${itemLines}\n\nStitching: ${rs(T.sub)}${T.quote?' + quote items':''}\n`;
   if(T.exp)m+=`Express: ${rs(T.exp)}\n`;
