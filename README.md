@@ -14,4 +14,9 @@ Static website for Laara's Studio, Bhiwani. Hosted on **Cloudflare Workers (stat
 Customer ticks styles on `shop.html` → Place order → order saved to the Google Sheet (via `ORDER_ENDPOINT` in `shop.html`) and emailed to admin → thank-you screen with reference `LS-DDMM-XXXX` → WhatsApp opens with the order to +91 62800 80140.
 
 ## Prices
-From the project doc `Laara_Catalogue_Price_List.md` (drafts until the Bhiwani tailor survey). Edit the `CATS` list in `site/shop.html`.
+Final catalogue v4 (approved 3 Dec 2026), from the project doc `Laara_Catalogue_Price_List.md`. Edit `NECK`, `SLEEVE`, `BACK`, `LINING` and `CATS` in `site/shop.html`.
+
+## Pictures
+- `site/img/styles/<section>-<style-name>.webp`: style pictures cut from the catalogue v4 A4 PDF (file name = section prefix + style name in lower case with hyphens, e.g. `suit-anarkali-suit.webp`). `shop.html` finds each picture from the style name, so a renamed style needs its picture renamed too.
+- `site/img/logo.png` (header), `site/img/logo-reversed.png` (footer / hero), `site/img/whatsapp-qr.png` (WhatsApp Business QR → wa.me/message/X4CAM375UOV4I1).
+- `site/catalogue/Laaras_Catalogue_A4.pdf`: the downloadable catalogue.
