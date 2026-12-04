@@ -18,5 +18,5 @@ Final catalogue v4 (approved 3 Dec 2026), from the project doc `Laara_Catalogue_
 
 ## Pictures
 - `site/img/styles/<section>-<style-name>.webp`: style pictures cut from the catalogue v4 A4 PDF (file name = section prefix + style name in lower case with hyphens, e.g. `suit-anarkali-suit.webp`). `shop.html` finds each picture from the style name, so a renamed style needs its picture renamed too.
-- `site/img/logo.png` (header), `site/img/logo-reversed.png` (footer / hero), `site/img/whatsapp-qr.png` (WhatsApp Business QR → wa.me/message/X4CAM375UOV4I1).
+- `site/img/logo.png` (header), `site/img/logo-reversed.png` (footer / hero), `site/img/whatsapp-qr.png` (WhatsApp QR → wa.me/916280080140, the number link, which keeps working if the WhatsApp account is reset).
 - `site/catalogue/Laaras_Catalogue_A4.pdf`: the downloadable catalogue.
