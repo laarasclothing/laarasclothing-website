@@ -147,7 +147,7 @@ body.hi .shop-head p{letter-spacing:0}
     <p class="note" style="margin:0 0 8px"><span data-l="en">Pickup + delivery ₹59 on every order.</span><span data-l="hi">हर ऑर्डर पर पिकअप + डिलीवरी ₹59।</span></p>
     <label class="radio"><input type="radio" name="dl" value="trial" checked> <span><span data-l="en">Free trial at your door</span><span data-l="hi">घर पर मुफ़्त ट्रायल</span> — ₹0</span></label>
     <label class="radio"><input type="radio" name="dl" value="plain"> <span><span data-l="en">Skip the trial (a later trial costs ₹49)</span><span data-l="hi">ट्रायल नहीं चाहिए (बाद में ट्रायल ₹49)</span></span></label>
-    <label class="radio"><input type="checkbox" id="measure"> <span><span data-l="en">Measurement visit at home</span><span data-l="hi">घर पर नाप लेने आएँ</span> — ₹50</span></label>
+    <label class="radio"><input type="checkbox" id="measure"> <span><span data-l="en">Measurement visit at home — free</span><span data-l="hi">घर पर नाप लेने आएँ — मुफ़्त</span></span></label>
     <label class="radio"><input type="checkbox" id="express"> <span><span data-l="en">Express stitching</span><span data-l="hi">एक्सप्रेस सिलाई</span> — +20% (min ₹49)</span></label>
   </div>
 
@@ -279,7 +279,7 @@ function totals(){
   const trial=(document.querySelector('input[name=dl]:checked')||{}).value!=='plain';
   const measure=document.getElementById('measure').checked, express=document.getElementById('express').checked;
   const exp=express&&sub?Math.max(49,Math.round(sub*.2)):0;
-  const pickup=59, dlv=0, meas=measure?50:0; // 26 Nov 2026: flat ₹59 pickup + delivery, trial free
+  const pickup=59, dlv=0, meas=0; // flat ₹59 pickup + delivery (26 Nov); trial free; Fit Expert visit free (8 Dec 2026)
   const grand=sub+exp+meas+pickup+dlv; // no offers for now (removed 3 Dec 2026)
   return {sub,items,quote,lines,trial,measure,express,exp,pickup,dlv,meas,grand:Math.max(0,grand)};
 }
@@ -300,7 +300,7 @@ function render(){
    :'<p class="empty">Your cart is empty. Tick a style to add it.</p>';
   const row=(a,b,c='')=>`<tr class="${c}"><td>${a}</td><td>${b}</td></tr>`;
   document.getElementById('tot').innerHTML=
-    row('Stitching',rs(T.sub))+(T.exp?row('Express (+20%)',rs(T.exp)):'')+(T.meas?row('Measurement visit',rs(T.meas)):'')+
+    row('Stitching',rs(T.sub))+(T.exp?row('Express (+20%)',rs(T.exp)):'')+(T.measure?row('Measurement visit at home','Free'):'')+
     row('Pickup + delivery',rs(T.pickup))+row(T.trial?'Trial at your door':'Trial skipped',T.trial?'Free':'—')+
     row('Estimated total',rs(T.grand),'g');
   document.getElementById('quoteNote').textContent=T.quote?'Lehenga, bridal, sherwani and designer pieces are priced after we see your design.':'';
@@ -333,12 +333,12 @@ placeBtn.onclick=async()=>{
   const d=new Date(),pad=n=>String(n).padStart(2,'0');
   const id='LS-'+pad(d.getDate())+pad(d.getMonth()+1)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
   const itemLines=T.lines.map(([k,L],i)=>`${i+1}. ${L.name} × ${L.q} — ${L.amt==null?'By quote':(L.from?'from ':'')+rs(L.amt)}`+(L.parts.length?`\n   ${L.parts.join(', ')}`:'')).join('\n');
-  const extras=[T.exp?`Express ${rs(T.exp)}`:'',T.meas?`Measurement visit ${rs(T.meas)}`:''].filter(Boolean).join('; ')||'None';
+  const extras=[T.exp?`Express ${rs(T.exp)}`:'',T.measure?'Measurement visit at home (free)':''].filter(Boolean).join('; ')||'None';
   const delivery=(T.trial?'Free trial at the door':'Trial skipped')+'; pickup + delivery ₹59';
   const total=rs(T.grand)+(T.quote?' + quote items':'');
   let m=`*New order — Laara's Studio*\nRef: ${id}\n\n${itemLines}\n\nStitching: ${rs(T.sub)}${T.quote?' + quote items':''}\n`;
   if(T.exp)m+=`Express: ${rs(T.exp)}\n`;
-  if(T.meas)m+=`Measurement visit: ${rs(T.meas)}\n`;
+  if(T.measure)m+=`Measurement visit at home: free\n`;
   m+=`${delivery}\n*Estimated total: ${total}*\n\nName: ${name}\nMobile: ${phone}\nAddress: ${addr}\nPickup: ${slot}\n`;
   if(date)m+=`Need by: ${date}\n`;
   if(note)m+=`Notes: ${note}\n`;
