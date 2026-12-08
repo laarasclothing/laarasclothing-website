@@ -166,6 +166,7 @@ body.hi .shop-head p{letter-spacing:0}
       <select id="cSlot"><option>8 am – 10 am</option><option>10 am – 12 pm</option><option>12 pm – 2 pm</option><option>2 pm – 4 pm</option><option>4 pm – 6 pm</option></select></label>
     <label class="field"><span data-l="en">Need it by (optional)</span><span data-l="hi">कब तक चाहिए (वैकल्पिक)</span><input id="cDate" type="date"></label>
     <label class="field"><span data-l="en">Notes for the tailor (optional)</span><span data-l="hi">दर्ज़ी के लिए नोट (वैकल्पिक)</span><textarea id="cNote" rows="2"></textarea></label>
+    <label class="radio" style="align-items:flex-start;font-size:14px"><input type="checkbox" id="waOptin" checked> <span><span data-l="en">Send me order updates on WhatsApp (booking, pickup, ready, delivery) from +91 62800 80140</span><span data-l="hi">मुझे ऑर्डर की जानकारी (बुकिंग, पिकअप, तैयार, डिलीवरी) WhatsApp पर +91 62800 80140 से भेजें</span></span></label>
   </div>
   <div class="err" id="err"></div>
   <button class="btn btn-wa" id="placeBtn" type="button" style="width:100%;justify-content:center;font-size:16px">
@@ -196,7 +197,7 @@ body.hi .shop-head p{letter-spacing:0}
 <script>
 {
 const WA='916280080140';
-// Google Apps Script web app URL (orders → Google Sheet + email to admin). Leave '' to skip.
+// Google Apps Script web app URL (orders → Google Sheet + email to admin + WhatsApp via AiSensy). Leave '' to skip.
 const ORDER_ENDPOINT='https://script.google.com/macros/s/AKfycbxA8ydLAKAgHC8gLSxPGbxIczqEvzRIxPCdYzUWVltoodgx9DR-aAuZ-va9yEx8Tz85/exec';
 const NECK=[['Round neck',0],['V neck',0],['U neck',0],['Square neck',0],['Boat neck',0],['Split neck',0],['Notch neck',0],['Keyhole neck',0],['Sweetheart neck',0],['Angled neck',0],['Zigzag neck',0],['Step neck',0],['Scallop neck',0],['Piping neck',49],['Placket neck',39],['Cutout neck',39],['High neck',39],['Halter neck',39],['Mandarin collar',49],['Overlap neck',49],['Potli button neck',59],['Dori & tassel neck',59],['Contrast patch neck',49],['Strappy neck',49],['Shirt collar',59],['Peter Pan collar',59],['Pintuck neck',59],['Layered neck',59],['Yoke neck',59],['Cowl neck',59]];
 const SLEEVE=[['Sleeveless',0],['Cap sleeve',0],['Elbow sleeve',0],['Three-quarter',0],['Full sleeve',0],['Slit sleeve',29],['Tulip sleeve',39],['Button sleeve',39],['Scalloped sleeve',49],['Cuff sleeve',39],['Cutout sleeve',49],['Tie-up sleeve',49],['Puff sleeve',59],['Bell sleeve',59],['Bishop sleeve',59],['Frill sleeve',59],['Bow sleeve',59],['Pintuck sleeve',59],['Lantern sleeve',79],['Cape sleeve',79]];
@@ -333,9 +334,11 @@ placeBtn.onclick=async()=>{
   const d=new Date(),pad=n=>String(n).padStart(2,'0');
   const id='LS-'+pad(d.getDate())+pad(d.getMonth()+1)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
   const itemLines=T.lines.map(([k,L],i)=>`${i+1}. ${L.name} × ${L.q} — ${L.amt==null?'By quote':(L.from?'from ':'')+rs(L.amt)}`+(L.parts.length?`\n   ${L.parts.join(', ')}`:'')).join('\n');
+  const itemSummary=T.lines.map(([k,L])=>`${L.name} × ${L.q}`).join(', ');
   const extras=[T.exp?`Express ${rs(T.exp)}`:'',T.measure?'Measurement visit at home (free)':''].filter(Boolean).join('; ')||'None';
   const delivery=(T.trial?'Free trial at the door':'Trial skipped')+'; pickup + delivery ₹59';
   const total=rs(T.grand)+(T.quote?' + quote items':'');
+  const waOptin=document.getElementById('waOptin').checked?'yes':'no', lang=document.body.classList.contains('hi')?'hi':'en';
   let m=`*New order — Laara's Studio*\nRef: ${id}\n\n${itemLines}\n\nStitching: ${rs(T.sub)}${T.quote?' + quote items':''}\n`;
   if(T.exp)m+=`Express: ${rs(T.exp)}\n`;
   if(T.measure)m+=`Measurement visit at home: free\n`;
@@ -343,8 +346,8 @@ placeBtn.onclick=async()=>{
   if(date)m+=`Need by: ${date}\n`;
   if(note)m+=`Notes: ${note}\n`;
   const waUrl=`https://wa.me/${WA}?text=${encodeURIComponent(m)}`;
-  // save a copy (Google Sheet + email to admin) before opening WhatsApp
-  const body=new URLSearchParams({'bot-field':'',ref:id,name,mobile:phone,address:addr,pickup_slot:slot,need_by:date,notes:note,items:itemLines,delivery,extras,estimated_total:total}).toString();
+  // save a copy (Google Sheet + email to admin + WhatsApp updates if ticked) before opening WhatsApp
+  const body=new URLSearchParams({'bot-field':'',ref:id,name,mobile:phone,address:addr,pickup_slot:slot,need_by:date,notes:note,items:itemLines,item_summary:itemSummary,delivery,extras,estimated_total:total,wa_optin:waOptin,lang}).toString();
   if(ORDER_ENDPOINT){try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);
     await fetch(ORDER_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:ctl.signal});clearTimeout(t)}catch(e){}}
   cart={};save();render();
