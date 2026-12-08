@@ -18,13 +18,14 @@
  *   CAMPAIGN_ORDER_EN = web_order_booked_en   (API campaign using template laaras_order_booked)
  *   CAMPAIGN_ORDER_HI = web_order_booked_hi   (API campaign using template laaras_order_booked_hi)
  *   CAMPAIGN_ADMIN    = admin_new_order       (API campaign using template laaras_new_order)
+ * mkt_optin = customer ticked "new designs and seasonal updates" (consent for marketing broadcasts).
  * Leave a property empty to switch that message off. Every send is logged in the sheet
  * column "whatsapp" so failures are visible.
  */
 const ADMIN_EMAIL = 'admin@laarasclothing.in';
 const SHEET_NAME = 'Orders';
 const COLS = ['ref', 'name', 'mobile', 'address', 'pickup_slot', 'need_by', 'notes',
-              'items', 'delivery', 'extras', 'estimated_total', 'wa_optin', 'lang'];
+              'items', 'delivery', 'extras', 'estimated_total', 'wa_optin', 'mkt_optin', 'lang'];
 const AISENSY_URL = 'https://backend.aisensy.com/campaign/t1/api/v2';
 
 function doPost(e) {
