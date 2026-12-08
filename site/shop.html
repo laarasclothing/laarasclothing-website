@@ -167,6 +167,7 @@ body.hi .shop-head p{letter-spacing:0}
     <label class="field"><span data-l="en">Need it by (optional)</span><span data-l="hi">कब तक चाहिए (वैकल्पिक)</span><input id="cDate" type="date"></label>
     <label class="field"><span data-l="en">Notes for the tailor (optional)</span><span data-l="hi">दर्ज़ी के लिए नोट (वैकल्पिक)</span><textarea id="cNote" rows="2"></textarea></label>
     <label class="radio" style="align-items:flex-start;font-size:14px"><input type="checkbox" id="waOptin" checked> <span><span data-l="en">Send me order updates on WhatsApp (booking, pickup, ready, delivery) from +91 62800 80140</span><span data-l="hi">मुझे ऑर्डर की जानकारी (बुकिंग, पिकअप, तैयार, डिलीवरी) WhatsApp पर +91 62800 80140 से भेजें</span></span></label>
+    <label class="radio" style="align-items:flex-start;font-size:14px"><input type="checkbox" id="mktOptin"> <span><span data-l="en">Also send me new designs and seasonal updates on WhatsApp (you can stop anytime)</span><span data-l="hi">मुझे नए डिज़ाइन और सीज़न की जानकारी भी WhatsApp पर भेजें (कभी भी बंद कर सकते हैं)</span></span></label>
   </div>
   <div class="err" id="err"></div>
   <button class="btn btn-wa" id="placeBtn" type="button" style="width:100%;justify-content:center;font-size:16px">
@@ -338,7 +339,7 @@ placeBtn.onclick=async()=>{
   const extras=[T.exp?`Express ${rs(T.exp)}`:'',T.measure?'Measurement visit at home (free)':''].filter(Boolean).join('; ')||'None';
   const delivery=(T.trial?'Free trial at the door':'Trial skipped')+'; pickup + delivery ₹59';
   const total=rs(T.grand)+(T.quote?' + quote items':'');
-  const waOptin=document.getElementById('waOptin').checked?'yes':'no', lang=document.body.classList.contains('hi')?'hi':'en';
+  const waOptin=document.getElementById('waOptin').checked?'yes':'no', mktOptin=document.getElementById('mktOptin').checked?'yes':'no', lang=document.body.classList.contains('hi')?'hi':'en';
   let m=`*New order — Laara's Studio*\nRef: ${id}\n\n${itemLines}\n\nStitching: ${rs(T.sub)}${T.quote?' + quote items':''}\n`;
   if(T.exp)m+=`Express: ${rs(T.exp)}\n`;
   if(T.measure)m+=`Measurement visit at home: free\n`;
@@ -347,7 +348,7 @@ placeBtn.onclick=async()=>{
   if(note)m+=`Notes: ${note}\n`;
   const waUrl=`https://wa.me/${WA}?text=${encodeURIComponent(m)}`;
   // save a copy (Google Sheet + email to admin + WhatsApp updates if ticked) before opening WhatsApp
-  const body=new URLSearchParams({'bot-field':'',ref:id,name,mobile:phone,address:addr,pickup_slot:slot,need_by:date,notes:note,items:itemLines,item_summary:itemSummary,delivery,extras,estimated_total:total,wa_optin:waOptin,lang}).toString();
+  const body=new URLSearchParams({'bot-field':'',ref:id,name,mobile:phone,address:addr,pickup_slot:slot,need_by:date,notes:note,items:itemLines,item_summary:itemSummary,delivery,extras,estimated_total:total,wa_optin:waOptin,mkt_optin:mktOptin,lang}).toString();
   if(ORDER_ENDPOINT){try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);
     await fetch(ORDER_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:ctl.signal});clearTimeout(t)}catch(e){}}
   cart={};save();render();
