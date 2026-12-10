@@ -133,6 +133,7 @@ body.hi .shop-head p{letter-spacing:0}
       <p style="font-size:28px;font-weight:700;color:var(--plum);margin:0" id="tyRef"></p>
       <p class="incl" id="tyTotal"></p>
     </div>
+    <p id="tyWhen" style="font-weight:600;color:var(--plum)"></p>
     <p><span data-l="en">We've received your order. Please press <b>Send</b> in WhatsApp so we can confirm the price and your pickup time. If WhatsApp didn't open, tap below.</span><span data-l="hi">हमें आपका ऑर्डर मिल गया है। कृपया WhatsApp में <b>भेजें</b> दबाएँ ताकि हम कीमत और पिकअप का समय पक्का कर सकें। अगर WhatsApp नहीं खुला तो नीचे टैप करें।</span></p>
     <a class="btn btn-wa" id="tyWa" href="#" style="width:100%;justify-content:center"><span data-l="en">Send order on WhatsApp</span><span data-l="hi">WhatsApp पर ऑर्डर भेजें</span></a>
     <p class="incl"><span data-l="en">Questions? Call or WhatsApp +91 62800 80140.</span><span data-l="hi">कोई सवाल? +91 62800 80140 पर कॉल या WhatsApp करें।</span></p>
@@ -163,7 +164,8 @@ body.hi .shop-head p{letter-spacing:0}
     <label class="field"><span data-l="en">Mobile number</span><span data-l="hi">मोबाइल नंबर</span><input id="cPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13"></label>
     <label class="field"><span data-l="en">Pickup address in Bhiwani</span><span data-l="hi">भिवानी में पिकअप का पता</span><textarea id="cAddr" rows="2" autocomplete="street-address"></textarea></label>
     <label class="field"><span data-l="en">Pickup time</span><span data-l="hi">पिकअप का समय</span>
-      <select id="cSlot"><option>8 am – 10 am</option><option>10 am – 12 pm</option><option>12 pm – 2 pm</option><option>2 pm – 4 pm</option><option>4 pm – 6 pm</option></select></label>
+      <select id="cSlot"><option>8 am – 10 am</option><option>10 am – 12 pm</option><option>12 pm – 2 pm</option><option>2 pm – 4 pm</option><option>4 pm – 6 pm</option></select>
+      <small class="incl" style="display:block;margin-top:4px"><span data-l="en">Order online any time, 24 hours. Pickups run 8 am – 6 pm; the earliest free slot is shown first.</span><span data-l="hi">ऑनलाइन ऑर्डर 24 घंटे करें। पिकअप सुबह 8 – शाम 6; सबसे पहला खाली समय ऊपर दिखता है।</span></small></label>
     <label class="field"><span data-l="en">Need it by (optional)</span><span data-l="hi">कब तक चाहिए (वैकल्पिक)</span><input id="cDate" type="date"></label>
     <label class="field"><span data-l="en">Notes for the tailor (optional)</span><span data-l="hi">दर्ज़ी के लिए नोट (वैकल्पिक)</span><textarea id="cNote" rows="2"></textarea></label>
     <label class="radio" style="align-items:flex-start;font-size:14px"><input type="checkbox" id="waOptin" checked> <span><span data-l="en">Send me order updates on WhatsApp (booking, pickup, ready, delivery) from +91 62800 80140</span><span data-l="hi">मुझे ऑर्डर की जानकारी (बुकिंग, पिकअप, तैयार, डिलीवरी) WhatsApp पर +91 62800 80140 से भेजें</span></span></label>
@@ -323,6 +325,26 @@ const closeD=()=>{drawer.classList.remove('open');document.body.style.overflow='
 document.getElementById('closeCart').onclick=closeD;
 drawer.addEventListener('click',e=>{if(e.target===drawer)closeD()});
 
+// pickup slots: only slots that start at least 1 hour from now; today's remaining, then tomorrow (10 Dec 2026)
+const SLOTS=[[8,'8 am – 10 am','सुबह 8 – 10'],[10,'10 am – 12 pm','सुबह 10 – दोपहर 12'],[12,'12 pm – 2 pm','दोपहर 12 – 2'],[14,'2 pm – 4 pm','दोपहर 2 – 4'],[16,'4 pm – 6 pm','शाम 4 – 6']];
+function buildSlots(){
+  const sel=document.getElementById('cSlot'),hi=document.body.classList.contains('hi'),now=new Date(),opts=[];
+  const fmt=d=>d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+  for(let day=0;day<2;day++){
+    const d=new Date(now);d.setDate(now.getDate()+day);
+    for(const [h,en,hn] of SLOTS){
+      const start=new Date(d);start.setHours(h,0,0,0);
+      if(start-now<60*60*1000)continue;
+      const lab=day===0?(hi?'आज':'Today'):(hi?'कल':'Tomorrow');
+      opts.push(`${lab} (${fmt(d)}), ${hi?hn:en}`);
+    }
+  }
+  const keep=sel.value;sel.innerHTML='';
+  for(const o of opts){const e=document.createElement('option');e.textContent=o;sel.appendChild(e)}
+  if(opts.includes(keep))sel.value=keep;
+}
+buildSlots();setInterval(buildSlots,5*60*1000);
+document.getElementById('openCart').addEventListener('click',buildSlots);
 const placeBtn=document.getElementById('placeBtn');
 placeBtn.onclick=async()=>{
   const T=totals(),err=document.getElementById('err');
@@ -355,6 +377,10 @@ placeBtn.onclick=async()=>{
   document.getElementById('tyRef').textContent=id;
   document.getElementById('tyTotal').textContent='Estimated total: '+total;
   document.getElementById('tyWa').href=waUrl;
+  {const hr=new Date().getHours(),hi=document.body.classList.contains('hi');
+   document.getElementById('tyWhen').textContent=(hr>=20||hr<8)
+     ?(hi?'हम सुबह 8 बजे के बाद WhatsApp पर आपका पिकअप पक्का करेंगे।':"We'll confirm your pickup on WhatsApp after 8 am.")
+     :(hi?'हम जल्द ही WhatsApp पर आपका पिकअप पक्का करेंगे।':"We'll confirm your pickup on WhatsApp shortly.");}
   document.getElementById('cartView').hidden=true;document.getElementById('thanks').hidden=false;
   document.querySelector('.panel').scrollTop=0;
   placeBtn.disabled=false;placeBtn.style.opacity='';
@@ -369,7 +395,7 @@ document.querySelectorAll('.cat').forEach(s=>io.observe(s));
 
 // language
 const b=document.body,lb=document.getElementById('langBtn');
-const setL=hi=>{b.classList.toggle('hi',hi);lb.textContent=hi?'English':'हिंदी';document.documentElement.lang=hi?'hi':'en';try{localStorage.setItem('lang',hi?'hi':'en')}catch(e){}};
+const setL=hi=>{b.classList.toggle('hi',hi);lb.textContent=hi?'English':'हिंदी';document.documentElement.lang=hi?'hi':'en';try{localStorage.setItem('lang',hi?'hi':'en')}catch(e){};if(typeof buildSlots==='function')buildSlots()};
 let sv=null;try{sv=localStorage.getItem('lang')}catch(e){}
 setL(sv==='hi');lb.onclick=()=>setL(!b.classList.contains('hi'));
 render();
