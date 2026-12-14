@@ -62,7 +62,11 @@ onAuthStateChanged(auth, async (user) => {
     $('who').textContent = s.role === 'admin' ? "Laara's Admin" : `${s.name || 'Studio Manager'} · Studio Manager`;
     show('login', false); show('out'); show('app');
     setupCity(); await loadStock(); resetBill(); resetReceipt();
-  } catch (e) { loginMsg(`Could not check your staff access (${e.message}).`); }
+  } catch (e) {
+    // Never leave a blank page: show the sign-in card with the reason and a way to start again.
+    show('app', false); show('login'); show('step-phone', false); show('step-otp', false); show('out');
+    loginMsg(`Signed in, but could not reach Laara's server to check your staff access (${e.code || ''} ${e.message}). Check the internet, turn off any ad-blocker for this page, then reload. Or tap Sign out (top right) and sign in again.`);
+  }
 });
 
 function setupCity() {
