@@ -56,7 +56,7 @@ onAuthStateChanged(auth, async (user) => {
     staff = s;
     $('who').textContent = s.role === 'admin' ? "Laara's Admin" : `${s.name || 'Studio Manager'} · Studio Manager`;
     show('login', false); show('out'); show('app');
-    setupCity(); resetBill(); resetReceipt();
+    setupCity(); await loadStock(); resetBill(); resetReceipt();
   } catch (e) { loginMsg(`Could not check your staff access (${e.message}).`); }
 });
 
@@ -66,12 +66,24 @@ function setupCity() {
   if (staff.role === 'admin') { show('city-pick', CITIES.length > 1); } else { sel.value = staff.cityId; show('city-pick', false); }
 }
 const cityId = () => (staff?.role === 'admin' ? $('city').value : staff?.cityId);
+$('city').onchange = async () => { await loadStock(); resetBill(); };
+
+// ---------- stock list (used by the bill and the Stock tab) ----------
+let stock = [];
+async function loadStock() {
+  try { stock = await call('stockItems', { cityId: cityId() }); } catch { stock = []; }
+  document.querySelectorAll('#items .item').forEach((el) => el._fillStock && el._fillStock());
+  if (!$('tab-stock').hidden) drawStock();
+}
+const unitOf = (k) => (k === 'fabric' ? 'm' : 'pcs');
+const qtyText = (it) => `${Number(it.qty || 0)} ${it.unit || unitOf(it.kind)}`;
 
 // ---------- tabs ----------
 document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
-  ['bill', 'receipt', 'list'].forEach((t) => show(`tab-${t}`, t === b.dataset.tab));
+  ['bill', 'receipt', 'list', 'stock'].forEach((t) => show(`tab-${t}`, t === b.dataset.tab));
   if (b.dataset.tab === 'list') loadList();
+  if (b.dataset.tab === 'stock') loadStock().then(drawStock);
 }));
 
 // ---------- items + preview (same rules as shared/billing.js counterItemTax; CA to confirm rates) ----------
@@ -95,10 +107,11 @@ function itemRow() {
     <label class="desc">Description<input class="d" maxlength="80" placeholder="e.g. Blouse stitching, Anarkali kurti"></label>
     <label>HSN / SAC<input class="code" inputmode="numeric" maxlength="8"></label>
     <label class="gstbox">GST %<select class="r"><option value="">–</option><option>0</option><option>5</option><option>18</option><option>40</option></select></label>
-    <label>Qty<input class="q" inputmode="numeric" value="1"></label>
+    <label>Qty<input class="q" inputmode="decimal" value="1"></label>
     <label>Price per piece ₹<input class="p" inputmode="decimal"></label>
     <div class="amt">₹0<div class="rate"></div></div>
-    <button class="del" title="Remove item" aria-label="Remove item">×</button>`;
+    <button class="del" title="Remove item" aria-label="Remove item">×</button>
+    <label class="stockpick" hidden>From stock <span class="mut">(stock goes down when the bill is issued)</span><select class="sid"></select></label>`;
   const kind = el.querySelector('.kind');
   const code = el.querySelector('.code');
   const sync = () => {
@@ -109,11 +122,31 @@ function itemRow() {
     el.querySelector('.gstbox').style.visibility = k === 'other' ? 'visible' : 'hidden';
     refresh();
   };
-  kind.onchange = sync;
+  const sid = el.querySelector('.sid');
+  el._fillStock = () => {
+    const k = kind.value;
+    const keep = sid.value;
+    const list = stock.filter((x) => x.kind === k && x.active !== false);
+    sid.innerHTML = `<option value="">Not from stock (type it in)</option>` + list.map((x) => `<option value="${x.id}">${esc(x.name)}${x.size ? ' · ' + esc(x.size) : ''}${x.colour ? ' · ' + esc(x.colour) : ''}${x.sku ? ' · ' + esc(x.sku) : ''} · ${money(x.price)} · ${qtyText(x)} left</option>`).join('');
+    sid.value = list.some((x) => x.id === keep) ? keep : '';
+    el.querySelector('.stockpick').hidden = !(k === 'garment' || k === 'fabric') || !list.length;
+  };
+  sid.onchange = () => {
+    const x = stock.find((y) => y.id === sid.value);
+    el.querySelector('.d').readOnly = !!x;
+    if (x) {
+      el.querySelector('.d').value = [x.name, x.size, x.colour].filter(Boolean).join(' ').slice(0, 80);
+      if (x.hsn) code.value = x.hsn;
+      el.querySelector('.p').value = x.price;
+    }
+    refresh();
+  };
+  kind.onchange = () => { sid.value = ''; el.querySelector('.d').readOnly = false; sync(); el._fillStock(); };
   el.querySelectorAll('input,select').forEach((i) => i.addEventListener('input', refresh));
   el.querySelector('.del').onclick = () => { if ($('items').children.length > 1) { el.remove(); refresh(); } };
   $('items').appendChild(el);
   sync();
+  el._fillStock();
 }
 $('add-item').onclick = () => itemRow();
 
@@ -121,7 +154,7 @@ function readItems() {
   return [...$('items').children].map((el) => ({
     kind: el.querySelector('.kind').value, desc: el.querySelector('.d').value.trim(), code: digits(el.querySelector('.code').value),
     rate: el.querySelector('.r').value === '' ? null : Number(el.querySelector('.r').value),
-    qty: Number(digits(el.querySelector('.q').value)) || 0, price: Number(el.querySelector('.p').value.replace(/[^\d.]/g, '')) || 0, el,
+    qty: Number(el.querySelector('.q').value.replace(/[^\d.]/g, '')) || 0, stockId: el.querySelector('.sid').value || null, price: Number(el.querySelector('.p').value.replace(/[^\d.]/g, '')) || 0, el,
   }));
 }
 
@@ -167,10 +200,11 @@ const PROBLEM = {
 };
 function problemText(codes, items) {
   return codes.map((c) => {
-    const m = c.match(/^(kind|desc|qty|price|code)(\d+)$/);
+    const m = c.match(/^(kind|desc|qty|price|code|stock)(\d+)$/);
     if (m) {
       const n = Number(m[2]) + 1;
-      return { kind: `Item ${n}: choose its type.`, desc: `Item ${n}: write what it is.`, qty: `Item ${n}: quantity should be 1 to 999.`,
+      return { kind: `Item ${n}: choose its type.`, desc: `Item ${n}: write what it is.`, qty: `Item ${n}: quantity should be 1 to 999 (fabric in metres, e.g. 2.5).`,
+        stock: (() => { const st = stock.find((x) => x.id === items[n - 1]?.stockId); return `Item ${n}: not enough in stock${st ? ` (${qtyText(st)} left)` : ''}. Add it with "Stock in" on the Stock tab, or choose "Not from stock".`; })(),
         price: `Item ${n}: write the price per piece.`, code: `Item ${n}: an "Other item" needs its HSN code (4, 6 or 8 digits) and GST %.` }[m[1]];
     }
     return PROBLEM[c] || c;
@@ -181,7 +215,10 @@ function localProblems(b) {
   if (!b.items.length) out.push('items');
   b.items.forEach((it, i) => {
     if (!it.desc) out.push(`desc${i}`);
-    if (!(it.qty >= 1 && it.qty <= 999)) out.push(`qty${i}`);
+    if (!(it.kind === 'fabric' ? it.qty >= 0.1 && it.qty <= 999 && r2(it.qty) === it.qty : Number.isInteger(it.qty) && it.qty >= 1 && it.qty <= 999)) out.push(`qty${i}`);
+    const st = it.stockId && stock.find((x) => x.id === it.stockId);
+    const want = b.items.filter((y) => y.stockId && y.stockId === it.stockId).reduce((t, y) => r2(t + y.qty), 0);
+    if (st && want > Number(st.qty || 0)) out.push(`stock${i}`);
     if (!(it.price > 0)) out.push(`price${i}`);
     if (it.kind === 'other' && (!/^\d{4}(\d{2}){0,2}$/.test(it.code) || it.rate == null)) out.push(`code${i}`);
   });
@@ -197,7 +234,7 @@ $('b-issue').onclick = () => {
   const total = refresh();
   const b = {
     cityId: cityId(),
-    items: items.map(({ kind, desc, code, rate, qty, price }) => ({ kind, desc, code, rate, qty, price })),
+    items: items.map(({ kind, desc, code, rate, qty, price, stockId }) => ({ kind, desc, code, rate, qty, price, ...(stockId ? { stockId } : {}) })),
     customer: { name: $('b-name').value.trim(), phone: digits($('b-phone').value).slice(-10), address: $('b-address').value.trim(), state: $('b-state').value.trim(), gstin: $('b-gstin').value.trim().toUpperCase() },
     payBy: document.querySelector('input[name=b-pay]:checked')?.value || '',
     upiRef: $('b-ref').value.trim(), advance: Number($('b-adv').value.replace(/[^\d.]/g, '')) || 0, advanceRef: $('b-advref').value.trim(),
@@ -212,6 +249,7 @@ $('b-issue').onclick = () => {
     'Yes, issue invoice', async () => {
       const res = await call('issueCounterBill', b);
       done(res, b.customer, 'Tax invoice issued');
+      await loadStock();
       resetBill();
     }, 'b-msg');
 };
@@ -259,7 +297,8 @@ function confirmModal(title, body, yes, fn, msgId) {
       close();
       const codes = String(e.message || '').split(',');
       $(msgId).className = 'msg';
-      $(msgId).textContent = e.code === 'functions/permission-denied' ? 'You are not allowed to bill for this studio.' : e.code === 'functions/failed-precondition' ? problemText(codes, []) : `Could not issue: ${e.message}`;
+      $(msgId).textContent = e.code === 'functions/permission-denied' ? 'You are not allowed to do this for this studio.' : e.code === 'functions/failed-precondition' ? problemText(codes, msgId === 'b-msg' ? readItems() : []) : `Could not save: ${e.message}`;
+      if (msgId === 'b-msg' && codes.some((x) => x.startsWith('stock'))) loadStock();
     }
   }]]);
 }
@@ -319,3 +358,119 @@ async function loadList() {
     }
   } catch (e) { $('l-rows').innerHTML = `<p class="msg">Could not load the bills: ${esc(e.message)}</p>`; }
 }
+
+
+// ---------- Stock tab (14 Dec 2026) ----------
+const REASONS = { count: 'Stock count difference', damaged: 'Damaged / defective', return: 'Customer return', used: 'Used in the Studio (e.g. for stitching)', other: 'Other (write why)' };
+$('s-find').oninput = () => drawStock();
+function drawStock() {
+  const f = $('s-find').value.trim().toLowerCase();
+  const list = stock.filter((x) => !f || [x.name, x.sku, x.size, x.colour].join(' ').toLowerCase().includes(f));
+  const low = stock.filter((x) => x.low);
+  $('s-low').hidden = !low.length;
+  $('s-low').innerHTML = `<b>Running low (${low.length})</b>: ` + low.map((x) => `${esc(x.name)}${x.size ? ' ' + esc(x.size) : ''} — ${qtyText(x)}`).join(' · ');
+  $('s-rows').innerHTML = list.length ? '' : `<p class="mut">${stock.length ? 'Nothing matches the search.' : 'No stock items yet. Tap "+ Add item" to add your first garment or fabric.'}</p>`;
+  for (const x of list) {
+    const el = document.createElement('div');
+    el.className = 'srow';
+    el.innerHTML = `<div><b>${esc(x.name)}</b>${x.active === false ? '<span class="tag">Hidden</span>' : ''}<div class="mut">${x.kind === 'fabric' ? 'Fabric' : 'Garment'}${x.size ? ' · ' + esc(x.size) : ''}${x.colour ? ' · ' + esc(x.colour) : ''}${x.sku ? ' · ' + esc(x.sku) : ''}</div></div>
+      <div class="q ${x.low ? 'lowq' : ''}">${qtyText(x)}</div>
+      <div>${money(x.price)}<div class="mut">sell / ${unitOf(x.kind)}</div></div>
+      <div>${money(x.cost)}<div class="mut">cost / ${unitOf(x.kind)}</div></div>
+      <div class="acts"><button class="btn gold">Stock in</button><button class="btn ghost">Correct</button><button class="btn ghost">Edit</button></div>`;
+    const [inB, adjB, edB] = el.querySelectorAll('.acts button');
+    inB.onclick = () => moveForm(x, 'in');
+    adjB.onclick = () => moveForm(x, 'adjust');
+    edB.onclick = () => itemForm(x);
+    $('s-rows').appendChild(el);
+  }
+}
+$('s-add').onclick = () => itemForm(null);
+
+const ITEM_PROBLEM = { name: 'Write the item name.', kind: 'Choose garment or fabric.', sku: 'The code can be at most 30 characters.', hsn: 'HSN should be 4, 6 or 8 digits (or leave it empty).',
+  price: 'Write the selling price (GST included).', cost: 'The cost price should be a number.', minQty: 'The low-stock level should be a number.', kindInStock: 'This item has stock, so its type can\'t change.',
+  qty: 'Write the quantity (garments in whole pieces, fabric in metres like 2.5; a correction can be minus).', reason: 'Choose the reason for the correction.', note: 'Write why you are correcting the stock.',
+  short: 'You can\'t take out more than is in stock.', type: 'Choose stock in or correction.' };
+const formMsg = (codes) => codes.map((c) => ITEM_PROBLEM[c] || c).join('\n');
+const val = (id) => $(id).value.trim();
+const num = (id) => (val(id) === '' ? '' : Number(val(id).replace(/[^\d.-]/g, '')));
+
+function itemForm(x) {
+  modal(x ? 'Edit stock item' : 'Add stock item', `<div class="mform">
+    <label>Type *<select id="f-kind"><option value="garment">Ready-made garment (pieces)</option><option value="fabric">Fabric (metres)</option></select></label>
+    <label>Name *<input id="f-name" maxlength="60" placeholder="e.g. Anarkali kurti, Cotton cambric"></label>
+    <div class="grid2"><label>Size<input id="f-size" maxlength="15" placeholder="S, M, L, 38…"></label><label>Colour<input id="f-colour" maxlength="20"></label></div>
+    <div class="grid2"><label>Code / barcode<input id="f-sku" maxlength="30"></label><label>HSN <span class="mut">(empty = 6204 garment, 5208 fabric)</span><input id="f-hsn" inputmode="numeric" maxlength="8"></label></div>
+    <div class="grid2"><label>Selling price ₹ * <span class="mut">(GST included)</span><input id="f-price" inputmode="decimal"></label><label>Cost price ₹<input id="f-cost" inputmode="decimal"></label></div>
+    <label>Warn me when stock is at or below<input id="f-min" inputmode="decimal" placeholder="e.g. 2"></label>
+    ${x ? '<label><input type="checkbox" id="f-active" style="width:auto"> Show this item on bills</label>' : ''}
+    <p id="f-msg" class="msg"></p></div>`, [['Cancel', 'ghost', close], [x ? 'Save' : 'Add item', '', async (ev) => {
+    const item = { kind: $('f-kind').value, name: val('f-name'), size: val('f-size'), colour: val('f-colour'), sku: val('f-sku'), hsn: digits(val('f-hsn')),
+      price: num('f-price'), cost: num('f-cost'), minQty: num('f-min'), active: x ? $('f-active').checked : true };
+    const miss = [];
+    if (!item.name) miss.push('name');
+    if (!(item.price > 0)) miss.push('price');
+    if (item.hsn && !/^\d{4}(\d{2}){0,2}$/.test(item.hsn)) miss.push('hsn');
+    if (miss.length) { $('f-msg').textContent = formMsg(miss); return; }
+    ev.target.disabled = true; ev.target.textContent = 'Saving…';
+    try { await call('saveStockItem', { cityId: cityId(), id: x?.id || null, item }); close(); await loadStock(); }
+    catch (e) { ev.target.disabled = false; ev.target.textContent = x ? 'Save' : 'Add item'; $('f-msg').textContent = e.code === 'functions/failed-precondition' ? formMsg(String(e.message).split(',')) : `Could not save: ${e.message}`; }
+  }]]);
+  if (x) { $('f-kind').value = x.kind; $('f-name').value = x.name; $('f-size').value = x.size || ''; $('f-colour').value = x.colour || ''; $('f-sku').value = x.sku || '';
+    $('f-hsn').value = x.hsn || ''; $('f-price').value = x.price; $('f-cost').value = x.cost || ''; $('f-min').value = x.minQty || ''; $('f-active').checked = x.active !== false; }
+}
+
+function moveForm(x, type) {
+  const u = unitOf(x.kind);
+  const body = type === 'in'
+    ? `<div class="mform"><p><b>${esc(x.name)}</b> · now ${qtyText(x)}</p>
+      <div class="grid2"><label>Quantity received (${u}) *<input id="v-qty" inputmode="decimal"></label><label>Cost price ₹ per ${u}<input id="v-cost" inputmode="decimal" value="${x.cost || ''}"></label></div>
+      <div class="grid2"><label>Supplier<input id="v-sup" maxlength="60"></label><label>Supplier bill no.<input id="v-bill" maxlength="30"></label></div>
+      <p class="mut">Keep the supplier's GST bill: Laara's claims input tax on it.</p><p id="v-msg" class="msg"></p></div>`
+    : `<div class="mform"><p><b>${esc(x.name)}</b> · now ${qtyText(x)}</p>
+      <label>Change (${u}) * <span class="mut">(minus to take out, e.g. -1; plus to add back)</span><input id="v-qty" inputmode="decimal"></label>
+      <label>Reason *<select id="v-reason"><option value="">Choose…</option>${Object.entries(REASONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label>Note<input id="v-note" maxlength="120"></label><p id="v-msg" class="msg"></p></div>`;
+  modal(type === 'in' ? 'Stock in' : 'Correct stock', body, [['Cancel', 'ghost', close], [type === 'in' ? 'Add to stock' : 'Save correction', '', async (ev) => {
+    const d = { cityId: cityId(), itemId: x.id, type, qty: num('v-qty') };
+    if (type === 'in') Object.assign(d, { cost: num('v-cost'), supplier: val('v-sup'), billNo: val('v-bill') });
+    else Object.assign(d, { reason: $('v-reason').value, note: val('v-note') });
+    const miss = [];
+    const q = Number(d.qty);
+    if (!q || (type === 'in' && q < 0) || (x.kind !== 'fabric' && !Number.isInteger(q))) miss.push('qty');
+    if (type === 'adjust' && !d.reason) miss.push('reason');
+    if (type === 'adjust' && d.reason === 'other' && !d.note) miss.push('note');
+    if (type === 'adjust' && q < 0 && Number(x.qty || 0) + q < 0) miss.push('short');
+    if (miss.length) { $('v-msg').textContent = formMsg(miss); return; }
+    ev.target.disabled = true; ev.target.textContent = 'Saving…';
+    try { await call('stockMove', d); close(); await loadStock(); }
+    catch (e) { ev.target.disabled = false; ev.target.textContent = 'Try again'; $('v-msg').textContent = e.code === 'functions/failed-precondition' ? formMsg(String(e.message).split(',')) : `Could not save: ${e.message}`; }
+  }]]);
+}
+
+// Monthly stock register (for the CA: opening, in, sold, corrections, closing, value at cost).
+$('s-month').value = ym();
+let lastReport = null;
+$('s-rep').onclick = async () => {
+  $('s-report').innerHTML = '<p class="mut">Loading…</p>'; $('s-csv').hidden = true;
+  try {
+    const r = await call('stockReport', { cityId: cityId(), month: $('s-month').value || ym() });
+    lastReport = r;
+    const f = (n) => Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    $('s-report').innerHTML = r.rows.length ? `<table class="reg"><tr><th>Item</th><th>Unit</th><th>Opening</th><th>In</th><th>Sold</th><th>Corrected</th><th>Closing</th><th>Value at cost ₹</th></tr>` +
+      r.rows.map((x) => `<tr><td>${esc(x.name)}${x.sku ? ' <span class="mut">' + esc(x.sku) + '</span>' : ''}</td><td>${x.unit}</td><td>${f(x.opening)}</td><td>${f(x.added)}</td><td>${f(x.sold)}</td><td>${f(x.adjusted)}</td><td>${f(x.closing)}</td><td>${f(x.value)}</td></tr>`).join('') +
+      `<tr class="tot"><td colspan="7">Closing stock value</td><td>${f(r.value)}</td></tr></table>` : '<p class="mut">No stock items.</p>';
+    $('s-csv').hidden = !r.rows.length;
+  } catch (e) { $('s-report').innerHTML = `<p class="msg">Could not load the register: ${esc(e.message)}</p>`; }
+};
+$('s-csv').onclick = () => {
+  if (!lastReport) return;
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [['Item', 'Code', 'Unit', 'Opening', 'In', 'Sold', 'Corrected', 'Closing', 'Value at cost'].map(q).join(',')]
+    .concat(lastReport.rows.map((x) => [x.name, x.sku, x.unit, x.opening, x.added, x.sold, x.adjusted, x.closing, x.value].map(q).join(',')))
+    .concat([['Closing stock value', '', '', '', '', '', '', '', lastReport.value].map(q).join(',')]);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.download = `Laaras_stock_${cityId()}_${lastReport.month}.csv`;
+  a.click();
+};

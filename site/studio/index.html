@@ -38,6 +38,7 @@
     <button data-tab="bill" class="on">New bill</button>
     <button data-tab="receipt">Advance receipt</button>
     <button data-tab="list">Bills</button>
+    <button data-tab="stock">Stock</button>
     <label id="city-pick" hidden>City <select id="city"></select></label>
   </nav>
 
@@ -101,6 +102,17 @@
     <div class="listhead"><h2>Counter bills</h2><input type="month" id="l-month"></div>
     <div id="l-today" class="today"></div>
     <div id="l-rows"></div>
+  </div>
+
+  <!-- Stock (ready-made garments and fabric) -->
+  <div id="tab-stock" class="card" hidden>
+    <div class="listhead"><h2>Stock <span class="hi">· स्टॉक</span></h2>
+      <div><input id="s-find" placeholder="Search name, code, size" class="find"> <button id="s-add" class="btn">+ Add item</button></div></div>
+    <p class="mut">Ready-made garments and fabric. Stock goes up with "Stock in" when goods arrive, and goes down by itself when an item is billed from stock. Use "Correct" after a count, damage or a return.</p>
+    <div id="s-low" class="low" hidden></div>
+    <div id="s-rows"></div>
+    <div class="listhead rep"><h3>Monthly stock register</h3><div><input type="month" id="s-month"> <button id="s-rep" class="btn ghost">Show</button> <button id="s-csv" class="btn ghost" hidden>Download CSV</button></div></div>
+    <div id="s-report"></div>
   </div>
 </section>
 
