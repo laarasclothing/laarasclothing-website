@@ -35,6 +35,10 @@ $('send').onclick = async () => {
     $('otp-to').textContent = `+91 ${d.slice(0, 5)} ${d.slice(5)}`;
     show('step-phone', false); show('step-otp'); $('otp').focus(); loginMsg('');
   } catch (e) {
+    // A failed attempt leaves the reCAPTCHA used up: make a fresh one for the next try.
+    try { verifier?.clear(); } catch {}
+    verifier = null; $('recaptcha').innerHTML = '';
+    if (e.code === 'auth/network-request-failed') return loginMsg('Could not reach Google to send the OTP. Check the internet, turn off any ad-blocker for this page, and tap Send OTP again.');
     loginMsg(e.code === 'auth/too-many-requests' ? 'Too many tries from this number. Wait a while and try again.' : `Could not send the OTP (${e.code || e.message}).`);
   }
 };
@@ -45,7 +49,7 @@ $('verify').onclick = async () => {
   loginMsg('Checking…', true);
   try { await confirmation.confirm(code); } catch (e) { loginMsg(e.code === 'auth/invalid-verification-code' ? 'That OTP is wrong. Check the SMS and type it again.' : `Sign-in failed (${e.code || e.message}).`); }
 };
-$('out').onclick = () => signOut(auth);
+$('out').onclick = () => { try { verifier?.clear(); } catch {} verifier = null; $('recaptcha').innerHTML = ''; signOut(auth); };
 
 onAuthStateChanged(auth, async (user) => {
   staff = null;
