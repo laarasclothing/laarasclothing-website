@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Studio counter — Laara's</title><meta name="theme-color" content="#4A1942">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="studio.css"></head><body>
+<header class="bar"><img src="/img/logo-reversed.png" alt="Laara's" class="logo">
+  <div class="who"><b>Studio counter</b><span id="who"></span></div>
+  <button id="out" class="link" hidden>Sign out</button></header>
+
+<main>
+<!-- Sign in -->
+<section id="login" class="card narrow" hidden>
+  <h1>Laara's staff sign in</h1>
+  <p class="mut">For the Studio Manager and Laara's Admin. Use the mobile number added in the app under Admin › Laara's staff.</p>
+  <div id="step-phone">
+    <label>Mobile number<div class="phone"><span>+91</span><input id="phone" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit number"></div></label>
+    <button id="send" class="btn">Send OTP</button>
+  </div>
+  <div id="step-otp" hidden>
+    <label>OTP sent to <b id="otp-to"></b><input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code"></label>
+    <button id="verify" class="btn">Verify and sign in</button>
+    <button id="back" class="link">Change number</button>
+  </div>
+  <div id="recaptcha"></div>
+  <p id="login-msg" class="msg"></p>
+</section>
+
+<section id="setup" class="card narrow" hidden>
+  <h1>Almost ready</h1>
+  <p>The Firebase web settings are not filled in yet. Laara's Admin: register a web app in Firebase (Project settings › Your apps › Add app › Web), copy its <code>apiKey</code>, <code>appId</code> and <code>storageBucket</code> into <code>site/studio/config.js</code>, and add <code>laarasclothing.in</code> under Authentication › Settings › Authorized domains.</p>
+</section>
+
+<!-- Signed in -->
+<section id="app" hidden>
+  <nav class="tabs">
+    <button data-tab="bill" class="on">New bill</button>
+    <button data-tab="receipt">Advance receipt</button>
+    <button data-tab="list">Bills</button>
+    <button data-tab="stock">Stock</button>
+    <label id="city-pick" hidden>City <select id="city"></select></label>
+  </nav>
+
+  <!-- New tax invoice -->
+  <div id="tab-bill" class="card">
+    <h2>Tax invoice <span class="hi">· बिल</span></h2>
+    <fieldset><legend>Customer</legend>
+      <div class="grid2">
+        <label>Name *<input id="b-name" maxlength="60"></label>
+        <label>Mobile <span class="mut">(to send the bill on WhatsApp)</span><input id="b-phone" inputmode="numeric" maxlength="10"></label>
+      </div>
+      <details id="b-more"><summary>Address, state or GSTIN <span class="mut">(needed for bills of ₹50,000 or more, or a business with GSTIN)</span></summary>
+        <div class="grid2">
+          <label>Address<input id="b-address" maxlength="120"></label>
+          <label>State<input id="b-state" maxlength="30" value="Haryana"></label>
+          <label>Customer GSTIN<input id="b-gstin" maxlength="15" style="text-transform:uppercase"></label>
+        </div>
+      </details>
+    </fieldset>
+
+    <fieldset><legend>Items <span class="mut">· prices include GST</span></legend>
+      <div class="scan"><input id="scan" placeholder="Scan barcode or type item code, then Enter" autocomplete="off"><button id="cam" class="btn ghost" type="button">📷 Scan with camera</button></div>
+      <p id="scan-msg" class="msg"></p>
+      <div id="items"></div>
+      <button id="add-item" class="link">+ Add another item</button>
+    </fieldset>
+
+    <div class="sumrow">
+      <table class="taxsum" id="taxsum"></table>
+      <div class="pay">
+        <div class="grid2">
+          <label>Advance already paid ₹<input id="b-adv" inputmode="decimal" placeholder="0"></label>
+          <label>Receipt voucher no.<input id="b-advref" maxlength="30" placeholder="e.g. BH/2627/R/00012"></label>
+        </div>
+        <div class="paywith">Paid by <label><input type="radio" name="b-pay" value="cash"> Cash</label><label><input type="radio" name="b-pay" value="upi"> UPI</label><label><input type="radio" name="b-pay" value="card"> Card</label></div>
+        <label>UPI / card ref <span class="mut">(optional)</span><input id="b-ref" maxlength="40"></label>
+        <div class="big">To collect now: <b id="b-due">₹0</b></div>
+      </div>
+    </div>
+    <p id="b-msg" class="msg"></p>
+    <button id="b-issue" class="btn wide">Issue tax invoice</button>
+  </div>
+
+  <!-- Advance receipt voucher -->
+  <div id="tab-receipt" class="card" hidden>
+    <h2>Receipt voucher for an advance <span class="hi">· एडवांस रसीद</span></h2>
+    <p class="mut">Use it when the customer pays before the work is done or the goods are handed over. Write its number on the final bill.</p>
+    <div class="grid2">
+      <label>Name *<input id="r-name" maxlength="60"></label>
+      <label>Mobile<input id="r-phone" inputmode="numeric" maxlength="10"></label>
+      <label>Advance for *<select id="r-kind"><option value="">Choose…</option><option value="service">Stitching / alteration (GST 5% now)</option><option value="goods">Ready-made garment / fabric (no GST until the bill)</option></select></label>
+      <label>Details<input id="r-for" maxlength="80" placeholder="e.g. 2 blouses, ready on 20 Dec"></label>
+      <label>Amount ₹ *<input id="r-amt" inputmode="decimal"></label>
+      <label>UPI / card ref<input id="r-ref" maxlength="40"></label>
+    </div>
+    <div class="paywith">Paid by <label><input type="radio" name="r-pay" value="cash"> Cash</label><label><input type="radio" name="r-pay" value="upi"> UPI</label><label><input type="radio" name="r-pay" value="card"> Card</label></div>
+    <p id="r-msg" class="msg"></p>
+    <button id="r-issue" class="btn wide">Issue receipt voucher</button>
+  </div>
+
+  <!-- List -->
+  <div id="tab-list" class="card" hidden>
+    <div class="listhead"><h2>Counter bills</h2><input type="month" id="l-month"></div>
+    <div id="l-today" class="today"></div>
+    <div id="l-rows"></div>
+  </div>
+
+  <!-- Stock (ready-made garments and fabric) -->
+  <div id="tab-stock" class="card" hidden>
+    <div class="listhead"><h2>Stock <span class="hi">· स्टॉक</span></h2>
+      <div><input id="s-find" placeholder="Search name, code, size" class="find"> <button id="s-labels" class="btn ghost">Print all labels</button> <button id="s-add" class="btn">+ Add item</button></div></div>
+    <p class="mut">Ready-made garments and fabric. Stock goes up with "Stock in" when goods arrive, and goes down by itself when an item is billed from stock. Use "Correct" after a count, damage or a return.</p>
+    <div id="s-low" class="low" hidden></div>
+    <div id="s-rows"></div>
+    <div class="listhead rep"><h3>Monthly stock register</h3><div><input type="month" id="s-month"> <button id="s-rep" class="btn ghost">Show</button> <button id="s-csv" class="btn ghost" hidden>Download CSV</button></div></div>
+    <div id="s-report"></div>
+  </div>
+</section>
+
+<!-- Confirm / done -->
+<div id="modal" class="modal" hidden><div class="box">
+  <h3 id="m-title"></h3><div id="m-body"></div>
+  <div class="actions" id="m-actions"></div>
+</div></div>
+</main>
+<script type="module" src="studio.js"></script>
+</body></html>
