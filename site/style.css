@@ -88,7 +88,7 @@ table.prices{width:100%;border-collapse:collapse;background:#fff;border-radius:1
 .join .card .btn{align-self:flex-start;margin-top:auto}
 
 /* studio */
-.studio{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center}
+.studio{display:block;max-width:760px}
 @media(max-width:760px){.studio{grid-template-columns:1fr}}
 .seal{aspect-ratio:1;max-width:260px;margin:auto;border-radius:50%;background:var(--plum);display:grid;place-items:center;color:#fff;text-align:center;border:6px solid var(--gold);box-shadow:0 0 0 6px var(--plum)}
 .seal .name{font-family:var(--serif);font-style:italic;font-size:44px;line-height:1}
