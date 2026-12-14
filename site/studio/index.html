@@ -60,6 +60,8 @@
     </fieldset>
 
     <fieldset><legend>Items <span class="mut">· prices include GST</span></legend>
+      <div class="scan"><input id="scan" placeholder="Scan barcode or type item code, then Enter" autocomplete="off"><button id="cam" class="btn ghost" type="button">📷 Scan with camera</button></div>
+      <p id="scan-msg" class="msg"></p>
       <div id="items"></div>
       <button id="add-item" class="link">+ Add another item</button>
     </fieldset>
@@ -107,7 +109,7 @@
   <!-- Stock (ready-made garments and fabric) -->
   <div id="tab-stock" class="card" hidden>
     <div class="listhead"><h2>Stock <span class="hi">· स्टॉक</span></h2>
-      <div><input id="s-find" placeholder="Search name, code, size" class="find"> <button id="s-add" class="btn">+ Add item</button></div></div>
+      <div><input id="s-find" placeholder="Search name, code, size" class="find"> <button id="s-labels" class="btn ghost">Print all labels</button> <button id="s-add" class="btn">+ Add item</button></div></div>
     <p class="mut">Ready-made garments and fabric. Stock goes up with "Stock in" when goods arrive, and goes down by itself when an item is billed from stock. Use "Correct" after a count, damage or a return.</p>
     <div id="s-low" class="low" hidden></div>
     <div id="s-rows"></div>

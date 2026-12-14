@@ -78,3 +78,7 @@ table.reg tr.tot td{font-weight:700}
 .mform label{display:block;margin:8px 0}
 .mform input,.mform select{width:100%;padding:8px;border:1px solid #d9cfd6;border-radius:8px}
 @media (max-width:700px){.srow{grid-template-columns:1fr 1fr}.srow .acts{grid-column:1/-1}}
+
+.scan{display:flex;gap:8px;margin:4px 0 6px}.scan input{flex:1;padding:10px;border:2px solid var(--gold,#C9A227);border-radius:8px;font-size:15px}
+.camv{width:100%;max-height:50vh;background:#000;border-radius:8px}
+.lblprev svg{max-width:100%;height:auto}

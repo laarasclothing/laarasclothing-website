@@ -4,6 +4,7 @@
 // share the app's GST register and invoice series. The tax shown here is a preview; the server's figures are final.
 import { initializeApp, getAuth, RecaptchaVerifier, signInWithPhoneNumber, onAuthStateChanged, signOut, getFunctions, httpsCallable } from './fb.js';
 import { firebaseConfig, REGION, CITIES } from './config.js';
+import JsBarcode from './barcode.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (id, on = true) => { $(id).hidden = !on; };
@@ -377,8 +378,9 @@ function drawStock() {
       <div class="q ${x.low ? 'lowq' : ''}">${qtyText(x)}</div>
       <div>${money(x.price)}<div class="mut">sell / ${unitOf(x.kind)}</div></div>
       <div>${money(x.cost)}<div class="mut">cost / ${unitOf(x.kind)}</div></div>
-      <div class="acts"><button class="btn gold">Stock in</button><button class="btn ghost">Correct</button><button class="btn ghost">Edit</button></div>`;
-    const [inB, adjB, edB] = el.querySelectorAll('.acts button');
+      <div class="acts"><button class="btn gold">Stock in</button><button class="btn ghost">Correct</button><button class="btn ghost">Label</button><button class="btn ghost">Edit</button></div>`;
+    const [inB, adjB, lbB, edB] = el.querySelectorAll('.acts button');
+    lbB.onclick = () => labelForm(x);
     inB.onclick = () => moveForm(x, 'in');
     adjB.onclick = () => moveForm(x, 'adjust');
     edB.onclick = () => itemForm(x);
@@ -387,7 +389,7 @@ function drawStock() {
 }
 $('s-add').onclick = () => itemForm(null);
 
-const ITEM_PROBLEM = { name: 'Write the item name.', kind: 'Choose garment or fabric.', sku: 'The code can be at most 30 characters.', hsn: 'HSN should be 4, 6 or 8 digits (or leave it empty).',
+const ITEM_PROBLEM = { name: 'Write the item name.', kind: 'Choose garment or fabric.', sku: 'The item code can have only letters, digits and - . / (3 to 30, no spaces).', skuTaken: 'Another item already has this barcode / code.', hsn: 'HSN should be 4, 6 or 8 digits (or leave it empty).',
   price: 'Write the selling price (GST included).', cost: 'The cost price should be a number.', minQty: 'The low-stock level should be a number.', kindInStock: 'This item has stock, so its type can\'t change.',
   qty: 'Write the quantity (garments in whole pieces, fabric in metres like 2.5; a correction can be minus).', reason: 'Choose the reason for the correction.', note: 'Write why you are correcting the stock.',
   short: 'You can\'t take out more than is in stock.', type: 'Choose stock in or correction.' };
@@ -400,7 +402,7 @@ function itemForm(x) {
     <label>Type *<select id="f-kind"><option value="garment">Ready-made garment (pieces)</option><option value="fabric">Fabric (metres)</option></select></label>
     <label>Name *<input id="f-name" maxlength="60" placeholder="e.g. Anarkali kurti, Cotton cambric"></label>
     <div class="grid2"><label>Size<input id="f-size" maxlength="15" placeholder="S, M, L, 38…"></label><label>Colour<input id="f-colour" maxlength="20"></label></div>
-    <div class="grid2"><label>Code / barcode<input id="f-sku" maxlength="30"></label><label>HSN <span class="mut">(empty = 6204 garment, 5208 fabric)</span><input id="f-hsn" inputmode="numeric" maxlength="8"></label></div>
+    <div class="grid2"><label>Barcode / item code <span class="mut">(leave empty and we make one; or scan the maker's barcode here)</span><input id="f-sku" maxlength="30" style="text-transform:uppercase"></label><label>HSN <span class="mut">(empty = 6204 garment, 5208 fabric)</span><input id="f-hsn" inputmode="numeric" maxlength="8"></label></div>
     <div class="grid2"><label>Selling price ₹ * <span class="mut">(GST included)</span><input id="f-price" inputmode="decimal"></label><label>Cost price ₹<input id="f-cost" inputmode="decimal"></label></div>
     <label>Warn me when stock is at or below<input id="f-min" inputmode="decimal" placeholder="e.g. 2"></label>
     ${x ? '<label><input type="checkbox" id="f-active" style="width:auto"> Show this item on bills</label>' : ''}
@@ -411,9 +413,15 @@ function itemForm(x) {
     if (!item.name) miss.push('name');
     if (!(item.price > 0)) miss.push('price');
     if (item.hsn && !/^\d{4}(\d{2}){0,2}$/.test(item.hsn)) miss.push('hsn');
+    item.sku = item.sku.toUpperCase();
+    if (item.sku && !/^[A-Z0-9][A-Z0-9\-./]{2,29}$/.test(item.sku)) miss.push('sku');
     if (miss.length) { $('f-msg').textContent = formMsg(miss); return; }
     ev.target.disabled = true; ev.target.textContent = 'Saving…';
-    try { await call('saveStockItem', { cityId: cityId(), id: x?.id || null, item }); close(); await loadStock(); }
+    try {
+      const res = await call('saveStockItem', { cityId: cityId(), id: x?.id || null, item });
+      close(); await loadStock();
+      if (!x) { const it = stock.find((y) => y.id === res.id); if (it) modal('Item added', `<p><b>${esc(it.name)}</b> · code <b>${esc(it.sku)}</b></p><p class="mut">Next: "Stock in" to add the quantity you have, then print its barcode labels.</p>`, [['Print labels', 'ghost', () => labelForm(it)], ['Stock in', 'gold', () => moveForm(it, 'in')], ['Done', '', close]]); }
+    }
     catch (e) { ev.target.disabled = false; ev.target.textContent = x ? 'Save' : 'Add item'; $('f-msg').textContent = e.code === 'functions/failed-precondition' ? formMsg(String(e.message).split(',')) : `Could not save: ${e.message}`; }
   }]]);
   if (x) { $('f-kind').value = x.kind; $('f-name').value = x.name; $('f-size').value = x.size || ''; $('f-colour').value = x.colour || ''; $('f-sku').value = x.sku || '';
@@ -473,4 +481,88 @@ $('s-csv').onclick = () => {
   a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
   a.download = `Laaras_stock_${cityId()}_${lastReport.month}.csv`;
   a.click();
+};
+
+
+// ---------- Barcodes (14 Dec 2026, Lalit: "Barcode on each inventory") ----------
+// Labels are Code 128 of the item code, 50 x 25 mm, for a thermal label printer or A4 label sheets.
+function barcodeSvg(code) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  JsBarcode(svg, code, { format: 'CODE128', width: 1.6, height: 38, fontSize: 12, margin: 0, displayValue: true });
+  return svg.outerHTML;
+}
+function labelForm(x) {
+  if (!x.sku) return alertMsg('This item has no code yet. Open Edit and save it once: a code is made for it.');
+  const n = Math.max(1, Math.ceil(Number(x.qty) || 1));
+  modal(`Labels · ${x.name}`, `<div class="mform"><div class="lblprev">${barcodeSvg(x.sku)}</div>
+    <label>How many labels<input id="lb-n" inputmode="numeric" value="${x.kind === 'fabric' ? 1 : n}"></label>
+    <p class="mut">${x.kind === 'fabric' ? 'For fabric, stick one label on the roll or bolt.' : 'One label per piece. Print on 50 × 25 mm labels.'}</p><p id="lb-msg" class="msg"></p></div>`,
+  [['Cancel', 'ghost', close], ['Print', 'gold', () => {
+    const k = Number(digits($('lb-n').value));
+    if (!(k >= 1 && k <= 500)) { $('lb-msg').textContent = 'Write how many labels, 1 to 500.'; return; }
+    close(); printLabels([{ it: x, n: k }]);
+  }]]);
+}
+$('s-labels').onclick = () => {
+  const list = stock.filter((x) => x.active !== false && x.sku && Number(x.qty) > 0).map((it) => ({ it, n: it.kind === 'fabric' ? 1 : Math.ceil(Number(it.qty)) }));
+  if (!list.length) return alertMsg('No items in stock to label yet. Add items and use "Stock in" first.');
+  printLabels(list);
+};
+function printLabels(list) {
+  const w = window.open('', '_blank');
+  if (!w) return alertMsg('Allow pop-ups for this page to print labels.');
+  const one = (it) => `<div class="l"><div class="b">Laara's</div><div class="n">${esc(it.name)}${it.size ? ' · ' + esc(it.size) : ''}${it.colour ? ' · ' + esc(it.colour) : ''}</div>
+    ${barcodeSvg(it.sku)}<div class="p">₹${Number(it.price).toLocaleString('en-IN')}${it.kind === 'fabric' ? ' / m' : ''} <small>incl. of all taxes</small></div></div>`;
+  const body = list.map(({ it, n }) => Array.from({ length: n }, () => one(it)).join('')).join('');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Labels</title><style>
+    @page{size:50mm 25mm;margin:0}body{margin:0;font-family:Arial,sans-serif}
+    .l{width:50mm;height:25mm;box-sizing:border-box;padding:1mm 2mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;page-break-after:always;overflow:hidden}
+    .b{font-size:7pt;font-weight:700;color:#4A1942}.n{font-size:7pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46mm}
+    svg{height:12mm;width:auto;max-width:46mm}.p{font-size:8pt;font-weight:700}.p small{font-weight:400;font-size:5.5pt}
+    @media screen{body{display:flex;flex-wrap:wrap;gap:4mm;padding:4mm;background:#eee}.l{background:#fff;border:1px dashed #999}}
+  </style></head><body>${body}<script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
+  w.document.close();
+}
+
+// Scan on the bill: a USB / Bluetooth scanner types the code and presses Enter; the phone camera works in Chrome.
+function addScanned(raw) {
+  const code = String(raw || '').trim().toUpperCase();
+  if (!code) return;
+  const it = stock.find((x) => (x.sku || '').toUpperCase() === code);
+  const msg = $('scan-msg');
+  if (!it) { msg.className = 'msg'; msg.textContent = `No stock item has the code ${code}. Check the Stock tab, or add the item there first.`; return; }
+  if (it.active === false) { msg.className = 'msg'; msg.textContent = `${it.name} is hidden from bills. Open it in the Stock tab and tick "Show this item on bills".`; return; }
+  const rows = [...$('items').children];
+  let el = rows.find((r) => r.querySelector('.sid').value === it.id);
+  if (el) {
+    const q = el.querySelector('.q');
+    q.value = String(Number(q.value || 0) + 1);
+  } else {
+    el = rows.find((r) => !r.querySelector('.d').value.trim() && !r.querySelector('.p').value.trim());
+    if (!el) { itemRow(); el = $('items').lastElementChild; }
+    const k = el.querySelector('.kind');
+    k.value = it.kind; k.onchange();
+    el.querySelector('.sid').value = it.id; el.querySelector('.sid').onchange();
+    el.querySelector('.q').value = '1';
+  }
+  refresh();
+  msg.className = 'msg ok'; msg.textContent = `Added ${it.name}${it.size ? ' ' + it.size : ''} · ${qtyText(it)} in stock.`;
+}
+$('scan').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addScanned($('scan').value); $('scan').value = ''; } });
+
+$('cam').onclick = async () => {
+  if (!('BarcodeDetector' in window)) return alertMsg('Camera scanning works in Chrome on an Android phone. On this device use a USB / Bluetooth barcode scanner, or type the code.');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch { return alertMsg('Allow the camera for this page to scan barcodes.'); }
+  const det = new window.BarcodeDetector({ formats: ['code_128', 'ean_13', 'ean_8', 'upc_a', 'code_39'] });
+  let on = true;
+  const stop = () => { on = false; stream.getTracks().forEach((t) => t.stop()); close(); };
+  modal('Scan barcode', '<video id="camv" class="camv" playsinline muted></video><p class="mut">Hold the label steady in the frame.</p>', [['Close', 'ghost', stop]]);
+  const v = $('camv'); v.srcObject = stream; await v.play().catch(() => {});
+  const tick = async () => {
+    if (!on) return;
+    try { const [hit] = await det.detect(v); if (hit) { stop(); addScanned(hit.rawValue); return; } } catch {}
+    setTimeout(tick, 250);
+  };
+  tick();
 };
