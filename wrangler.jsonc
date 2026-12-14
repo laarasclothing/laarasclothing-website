@@ -6,5 +6,7 @@
     "directory": "./site",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
-  }
+  },
+  // Branch / pull-request preview builds (wrangler preview) need this block; it can stay empty.
+  "previews": {}
 }
