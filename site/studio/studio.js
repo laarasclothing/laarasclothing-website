@@ -49,7 +49,7 @@ $('verify').onclick = async () => {
   loginMsg('Checking…', true);
   try { await confirmation.confirm(code); } catch (e) { loginMsg(e.code === 'auth/invalid-verification-code' ? 'That OTP is wrong. Check the SMS and type it again.' : `Sign-in failed (${e.code || e.message}).`); }
 };
-$('out').onclick = () => { try { verifier?.clear(); } catch {} verifier = null; $('recaptcha').innerHTML = ''; signOut(auth); };
+$('out').onclick = () => { try { verifier?.clear(); } catch {} verifier = null; $('recaptcha').innerHTML = ''; signOut(auth).finally(() => location.assign('/')); };
 
 onAuthStateChanged(auth, async (user) => {
   staff = null;
