@@ -284,7 +284,7 @@ function totals(){
   const trial=(document.querySelector('input[name=dl]:checked')||{}).value!=='plain';
   const measure=document.getElementById('measure').checked, express=document.getElementById('express').checked;
   const exp=express&&sub?Math.max(49,Math.round(sub*.2)):0;
-  const pickup=59, dlv=0, meas=0; // flat ₹59 pickup + delivery (26 Nov); trial free; Fit Expert visit free (8 Dec 2026)
+  const pickup=59, dlv=0, meas=0; // flat ₹59 pickup + delivery (26 Nov); trial free; FitXprt visit free (8 Dec 2026)
   const grand=sub+exp+meas+pickup+dlv; // no offers for now (removed 3 Dec 2026)
   return {sub,items,quote,lines,trial,measure,express,exp,pickup,dlv,meas,grand:Math.max(0,grand)};
 }
