@@ -208,28 +208,36 @@ const SLEEVE=[['Sleeveless',0],['Cap sleeve',0],['Elbow sleeve',0],['Three-quart
 const BACK=[['Round back',0],['Deep U back',0],['Square back',0],['V back',0],['Boat back',0],['Keyhole back',0],['Triangle cut',0],['Button back',49],['Tie-up with latkans',69],['Bow back',59],['Heart back',0],['Double strap',59],['Collar back',59],['Loop back',59],['V-strap back',59],['Strap ladder',79],['X-cross back',79],['Frill back',79],['Net panel back',99],['Corset lace-up',129]];
 // lining add-on choices (catalogue v4): blouse +125, kurti/kurta +300, full suit (kurti + bottom) +500
 const LINING={blouse:[['No lining',0],['Blouse lining',125]],kurti:[['No lining',0],['Kurti / kurta lining',300]],suit:[['No lining',0],['Kurti lining only',300],['Full suit lining (kurti + bottom)',500]]};
-// picture file for an item: /img/styles/<prefix>-<slug>.webp (cut from catalogue v4)
+// picture file for an item: /img/styles/<prefix>-<slug>.webp (catalogue v5 photos, 20 Dec 2026)
 const slug=s=>s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const pic=(p,n)=>`/img/styles/${p}-${slug(n)}.webp`;
-// Catalogue v4 (approved 3 Dec 2026), same page order. opts: n = neck, s = sleeve, b = back; ln = lining type
+// Catalogue v4 prices (3 Dec 2026), v5 names + photos (20 Dec 2026). opts: n = neck, s = sleeve, b = back; ln = lining type
 const CATS=[
- {id:'suit',en:'Suit styles',hi:'सूट',sub:'Kurta and bottom, stitched together · full price for kurta + bottom',p:'suit',o:'ns',ln:'suit',items:[['Straight suit with salwar',449],['A-line suit with pant',469],['Anarkali suit',699],['Palazzo suit',469],['Patiala suit',519],['Sharara suit',599],['Gharara suit',649],['Churidar suit',469],['Cigarette-pant suit',469],['Dhoti suit',499],['Co-ord set',439],['Pakistani suit',519]]},
- {id:'neck',en:'Neck designs',hi:'गले के डिज़ाइन',sub:'For kurti, suit and blouse · added to the stitching price',p:'neck',ref:NECK},
- {id:'blouse',en:'Blouse styles',hi:'ब्लाउज़',sub:'Stitching price for the blouse',p:'blouse',o:'nsb',ln:'blouse',items:[['Simple blouse',229],['Sleeveless blouse',229],['Boat-neck blouse',249],['Lined blouse',329],['High-neck blouse',279],['Halter blouse',279],['Katori blouse',349],['Princess-cut blouse',329],['Off-shoulder blouse',329],['Padded blouse',649],['Jacket blouse',449],['Designer blouse',599,'from']]},
- {id:'back',en:'Blouse back designs',hi:'ब्लाउज़ के पीछे के डिज़ाइन',sub:'Added to the blouse price',p:'back',ref:BACK},
- {id:'sleeve',en:'Sleeve styles',hi:'बाजू के स्टाइल',sub:'For kurti, suit and blouse · added to the stitching price',p:'sleeve',ref:SLEEVE},
- {id:'kurti',en:'Kurti styles',hi:'कुर्ती',sub:'Stitching price for the kurti alone',p:'kurti',o:'ns',ln:'kurti',items:[['Straight kurti',199],['A-line kurti',219],['Anarkali kurti',369],['Flared kurti',279],['High-low kurti',249],['Side-slit kurti',209],['Front-slit kurti',229],['Angrakha kurti',329],['Shirt-style kurti',279],['Tiered kurti',319],['Cape kurti',399],['Jacket kurti',399],['Kaftan kurti',249],['Asymmetric kurti',269],['Short kurti / top',149],['Long straight kurti',229]]},
- {id:'bottoms',en:'Bottoms',hi:'सलवार / पैंट',sub:'Price for the bottom alone',p:'bottom',o:'',items:[['Salwar',169],['Palazzo',169],['Churidar',179],['Straight pant',199],['Cigarette pant',199],['Tulip pant',219],['Patiala salwar',219],['Dhoti pant',229],['Sharara',299],['Gharara',339]]},
- {id:'skirts',en:'Skirts & lehenga',hi:'स्कर्ट और लहंगा',sub:'Full stitching price · lehenga and bridal by quote',p:'skirt',o:'',items:[['Straight skirt',249],['Gathered skirt',279],['A-line skirt',299],['Wrap skirt',299],['Flared skirt',349],['High-low skirt',349],['Pleated skirt',399],['Tiered skirt',399],['Circle skirt',399],['Mermaid skirt',449],['Knife-pleated skirt',449],['Lehenga & bridal',null]]},
- {id:'men',en:"Men's wear",hi:'पुरुषों के कपड़े',sub:'Full stitching price',p:'men',o:'',items:[['Shirt',299],['Trouser',329],['Kurta',259,0,'kurti'],['Pajama',159],['Kurta-pajama set',419,0,'kurti'],['Pathani suit',499,0,'kurti'],['Nehru jacket',599],['Sherwani & coat',null]]},
- {id:'kids',en:"Kids' wear",hi:'बच्चों के कपड़े',sub:'Full stitching price · sizes up to 12 years',p:'kids',o:'',items:[['Frock',219],["Girls’ suit",279],['Lehenga-choli',419],["Boys’ kurta-pajama",269],['Shirt',199],['Pant',199]]},
- {id:'alter',en:'Alterations & add-ons',hi:'अल्टरेशन और ऐड-ऑन',sub:'Alterations on any garment · add-ons on new stitching',p:'alter',o:'',items:[['Length / hem',49],['Sleeve shortening',49],['Zip change',59],['Dupatta edging',49],['Fitting (in / out)',69],['Blouse fitting',79],['Trouser waist',69],['Saree fall-pico',89],['Lace on border',49,'add'],['Padding (cups)',129,'add'],['Latkans (pair)',69,'add']]}
+ {id:'suit',en:"Suits",hi:'सूट',sub:'Kurta and bottom, stitched together · full price for kurta + bottom',p:'suit',o:'nsb',ln:'suit',items:[['Straight suit with salwar',449],['A-line suit with pant',469],['Anarkali suit',699],['Palazzo suit',469],['Patiala suit',519],['Sharara suit',599],['Gharara suit',649],['Churidar suit',469],['Cigarette-pant suit',469],['Dhoti suit',499],['Co-ord set',439],['Pakistani suit',519]]},
+ {id:'neck',en:'Neck designs',hi:'गले के डिज़ाइन',sub:'For kurti, suit, blouse and girls’ wear · added to the stitching price',p:'neck',ref:NECK},
+ {id:'blouse',en:"Blouse & Saree",hi:'ब्लाउज़ और साड़ी',sub:'Stitching price for the blouse',p:'blouse',o:'nsb',ln:'blouse',items:[['Simple blouse',229],['Sleeveless blouse',229],['Boat-neck blouse',249],['Lined blouse',329],['High-neck blouse',279],['Halter blouse',279],['Katori blouse',349],['Princess-cut blouse',329],['Off-shoulder blouse',329],['Padded blouse',649],['Jacket blouse',449],['Designer blouse',599,'from']]},
+ {id:'back',en:'Back designs',hi:'पीछे के डिज़ाइन',sub:'For blouse, suit, kurti and girls’ lehenga-choli · added to the stitching price',p:'back',ref:BACK},
+ {id:'sleeve',en:'Sleeve styles',hi:'बाजू के स्टाइल',sub:'For kurti, suit, blouse and girls’ wear · added to the stitching price',p:'sleeve',ref:SLEEVE},
+ {id:'kurti',en:"Kurtis",hi:'कुर्ती',sub:'Stitching price for the kurti alone',p:'kurti',o:'nsb',ln:'kurti',items:[['Straight kurti',199],['A-line kurti',219],['Anarkali kurti',369],['Flared kurti',279],['High-low kurti',249],['Side-slit kurti',209],['Front-slit kurti',229],['Angrakha kurti',329],['Shirt-style kurti',279],['Tiered kurti',319],['Cape kurti',399],['Jacket kurti',399],['Kaftan kurti',249],['Asymmetric kurti',269],['Short kurti / top',149],['Long straight kurti',229]]},
+ {id:'bottoms',en:"Salwar & Pant",hi:'सलवार-पैंट',sub:'Price for the bottom alone',p:'bottom',o:'',items:[['Salwar',169],['Palazzo',169],['Churidar',179],['Straight pant',199],['Cigarette pant',199],['Tulip pant',219],['Patiala salwar',219],['Dhoti pant',229],['Sharara',299],['Gharara',339]]},
+ {id:'skirts',en:"Lehenga & Skirt",hi:'लहंगा और स्कर्ट',sub:'Full stitching price · lehenga and bridal by quote',p:'skirt',o:'',items:[['Straight skirt',249],['Gathered skirt',279],['A-line skirt',299],['Wrap skirt',299],['Flared skirt',349],['High-low skirt',349],['Pleated skirt',399],['Tiered skirt',399],['Circle skirt',399],['Mermaid skirt',449],['Knife-pleated skirt',449],['Lehenga & bridal',null]]},
+ {id:'men',en:"Men's wear",hi:'पुरुष',sub:'Full stitching price',p:'men',o:'',items:[['Shirt',299],['Trouser',329],['Kurta',259,0,'kurti','NS'],['Pajama',159],['Kurta-pajama set',419,0,'kurti','NS'],['Pathani suit',499,0,'kurti','NS'],['Nehru jacket',599],['Sherwani & coat',null]]},
+ {id:'kids',en:"Kids' wear",hi:'बच्चे',sub:'Full stitching price · sizes up to 12 years',p:'kids',o:'',items:[['Frock',219,0,'','ns'],["Girls’ suit",279,0,'','ns'],['Lehenga-choli',419,0,'','nsb'],["Boys’ kurta-pajama",269],['Shirt',199],['Pant',199]]},
+ {id:'alter',en:"Alteration & Add-ons",hi:'ऑल्टरेशन और सजावट',sub:'Alterations on any garment · add-ons on new stitching: padding for blouses only; lace and latkans for women’s and girls’ wear (not men’s or boys’)',p:'alter',o:'',items:[['Length / hem',49],['Sleeve shortening',49],['Zip change',59],['Dupatta edging',49],['Fitting (in / out)',69],['Blouse fitting',79],['Trouser waist',69],['Saree fall-pico',89],['Lace on border',49,'add'],['Padding (cups)',129,'add'],['Latkans (pair)',69,'add']]}
 ];
 const rs=n=>'₹'+Number(n).toLocaleString('en-IN');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const optList=(arr)=>arr.map(([n,p],i)=>`<option value="${i}">${i+1}. ${esc(n)}${p?' (+₹'+p+')':' (incl.)'}</option>`).join('');
 const NO=optList(NECK),SO=optList(SLEEVE),BO=optList(BACK);
 const DES={n:[NECK,'neck'],s:[SLEEVE,'sleeve'],b:[BACK,'back']};
+// designs by garment (20 Dec 2026): item[4] overrides the section's options; N / S = men's necks / sleeves only
+const MN=['Round neck','V neck','Placket neck','Mandarin collar','Shirt collar','Potli button neck'].map(n=>NECK.findIndex(x=>x[0]===n)).filter(i=>i>=0);
+const MS=['Full sleeve','Three-quarter','Elbow sleeve','Cuff sleeve','Button sleeve'].map(n=>SLEEVE.findIndex(x=>x[0]===n)).filter(i=>i>=0);
+const optsOf=(cat,it)=>it[4]??cat.o;
+const has=(o,f)=>o.toLowerCase().includes(f);
+const allowedIdx=(o,f)=>o.includes(f.toUpperCase())?(f==='n'?MN:MS):null;
+const subList=(arr,al)=>al.map(i=>{const [n,p]=arr[i];return `<option value="${i}">${i+1}. ${esc(n)}${p?' (+₹'+p+')':' (incl.)'}</option>`}).join('');
+const dv=(k,f)=>{const F=find(k);const al=F&&allowedIdx(optsOf(F.cat,F.it),f);const v=cart[k]&&cart[k][f];return v!=null&&(!al||al.includes(v))?v:(al?al[0]:0)};
 const lnType=(cat,it)=>it[3]||cat.ln||'';
 
 // state: key -> {q,n,s,b,l}
@@ -239,7 +247,7 @@ const find=k=>{const [c,i]=k.split(':');const cat=CATS.find(x=>x.id===c);return 
 
 document.getElementById('tabs').innerHTML=CATS.map((c,i)=>`<a href="#${c.id}" class="${i?'':'on'}"><span data-l="en">${esc(c.en)}</span><span data-l="hi">${c.hi}</span></a>`).join('');
 const priceTag=(p,from,add)=>p==null?'By quote':(add?'+':'')+(from?'from ':'')+rs(p);
-const designPicker=(f,k,lab,labHi)=>{const [arr,pre]=DES[f];return `<label class="dsel"><span><span data-l="en">${lab}</span><span data-l="hi">${labHi}</span></span><span class="dsrow"><img data-pv="${f}" data-k="${k}" src="${pic(pre,arr[0][0])}" alt="" width="44" height="44"><select data-f="${f}" data-k="${k}">${f==='n'?NO:f==='s'?SO:BO}</select></span></label>`};
+const designPicker=(f,k,lab,labHi,al)=>{const [arr,pre]=DES[f];return `<label class="dsel"><span><span data-l="en">${lab}</span><span data-l="hi">${labHi}</span></span><span class="dsrow"><img data-pv="${f}" data-k="${k}" src="${pic(pre,arr[al?al[0]:0][0])}" alt="" width="44" height="44"><select data-f="${f}" data-k="${k}">${al?subList(arr,al):f==='n'?NO:f==='s'?SO:BO}</select></span></label>`};
 document.getElementById('cats').innerHTML=CATS.map(c=>c.ref?`
 <section class="cat ref" id="${c.id}">
  <h2><span data-l="en">${esc(c.en)}</span><span data-l="hi">${c.hi}</span></h2>
@@ -249,16 +257,16 @@ document.getElementById('cats').innerHTML=CATS.map(c=>c.ref?`
 <section class="cat" id="${c.id}">
  <h2><span data-l="en">${esc(c.en)}</span><span data-l="hi">${c.hi}</span></h2>
  <p class="hint">${esc(c.sub)}.${c.o?` <span data-l="en">Tick a style, then choose neck, sleeve${c.o.includes('b')?' and back':''} designs.</span><span data-l="hi">स्टाइल पर टिक करें, फिर गला, बाजू${c.o.includes('b')?' और पीछे':''} का डिज़ाइन चुनें।</span>`:''}</p>
- <div class="items">${c.items.map((it,i)=>{const [n,p,from]=it;const add=from==='add';const k=c.id+':'+i;const lt=lnType(c,it);return `
+ <div class="items">${c.items.map((it,i)=>{const [n,p,from]=it;const add=from==='add';const k=c.id+':'+i;const lt=lnType(c,it);const o=optsOf(c,it);return `
   <div class="item" data-k="${k}">
    <label class="row"><span class="ph"><span class="num">${i+1}</span><img src="${pic(c.p,n)}" alt="" loading="lazy" width="240" height="240"></span>
     <span class="rowb"><input type="checkbox" data-k="${k}" aria-label="${esc(n)}"><span class="nm">${esc(n)}</span>
     <span class="pr${p==null?' q':''}">${priceTag(p,from==='from',add)}</span></span></label>
    <div class="opts">
     <label><span data-l="en">Quantity</span><span data-l="hi">संख्या</span><span class="qty"><button type="button" data-d="-1" data-k="${k}" aria-label="Less">−</button><span data-qk="${k}">1</span><button type="button" data-d="1" data-k="${k}" aria-label="More">+</button></span></label>
-    ${c.o.includes('n')?designPicker('n',k,'Neck','गला'):''}
-    ${c.o.includes('s')?designPicker('s',k,'Sleeve','बाजू'):''}
-    ${c.o.includes('b')?designPicker('b',k,'Back','पीछे'):''}
+    ${has(o,'n')?designPicker('n',k,'Neck','गला',allowedIdx(o,'n')):''}
+    ${has(o,'s')?designPicker('s',k,'Sleeve','बाजू',allowedIdx(o,'s')):''}
+    ${has(o,'b')?designPicker('b',k,'Back','पीछे'):''}
     ${lt?`<label class="lnsel"><span><span data-l="en">Lining add-on</span><span data-l="hi">अस्तर (लाइनिंग)</span></span><select data-f="l" data-k="${k}">${LINING[lt].map(([ln,lp],j)=>`<option value="${j}">${esc(ln)}${lp?' (+₹'+lp+')':''}</option>`).join('')}</select></label>`:''}
    </div>
   </div>`}).join('')}</div>
@@ -268,10 +276,10 @@ document.getElementById('cats').innerHTML=CATS.map(c=>c.ref?`
 
 function lineInfo(k){
   const f=find(k);if(!f)return null;const s=cart[k];const [name,base,from]=f.it;
-  const parts=[];let extra=0;
-  if(f.cat.o.includes('n')){const [n,p]=NECK[s.n||0];parts.push(n+(p?' +₹'+p:''));extra+=p}
-  if(f.cat.o.includes('s')){const [n,p]=SLEEVE[s.s||0];parts.push(n+(p?' +₹'+p:''));extra+=p}
-  if(f.cat.o.includes('b')){const [n,p]=BACK[s.b||0];parts.push(n+(p?' +₹'+p:''));extra+=p}
+  const parts=[];let extra=0;const o=optsOf(f.cat,f.it);
+  if(has(o,'n')){const [n,p]=NECK[dv(k,'n')];parts.push(n+(p?' +₹'+p:''));extra+=p}
+  if(has(o,'s')){const [n,p]=SLEEVE[dv(k,'s')];parts.push(n+(p?' +₹'+p:''));extra+=p}
+  if(has(o,'b')){const [n,p]=BACK[dv(k,'b')];parts.push(n+(p?' +₹'+p:''));extra+=p}
   const lt=lnType(f.cat,f.it);
   if(lt&&s.l){const [n,p]=LINING[lt][s.l]||LINING[lt][0];if(p){parts.push(n+' +₹'+p);extra+=p}}
   const unit=base==null?null:base+extra;
@@ -292,8 +300,8 @@ function render(){
   document.querySelectorAll('.item').forEach(el=>{const k=el.dataset.k,on=!!cart[k];el.classList.toggle('on',on);
     el.querySelector('input[type=checkbox]').checked=on;
     if(on){el.querySelector(`[data-qk="${k}"]`).textContent=cart[k].q||1;
-      el.querySelectorAll('select').forEach(s=>s.value=cart[k][s.dataset.f]||0);
-      el.querySelectorAll('img[data-pv]').forEach(im=>{const f=im.dataset.pv,[arr,pre]=DES[f];im.src=pic(pre,arr[cart[k][f]||0][0])})}});
+      el.querySelectorAll('select').forEach(s=>s.value=s.dataset.f==='l'?(cart[k].l||0):dv(k,s.dataset.f));
+      el.querySelectorAll('img[data-pv]').forEach(im=>{const f=im.dataset.pv,[arr,pre]=DES[f];im.src=pic(pre,arr[dv(k,f)][0])})}});
   const T=totals();
   document.getElementById('cartbar').classList.toggle('show',T.items>0);
   document.getElementById('cbCount').textContent=T.items+(T.items===1?' item':' items');
