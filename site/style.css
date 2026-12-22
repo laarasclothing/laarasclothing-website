@@ -144,8 +144,8 @@ body.hi .eyebrow,body.hi .seal .city{letter-spacing:0}
 
 /* city filter */
 .city{border:1px solid var(--plum);background:none;color:var(--plum);border-radius:20px;padding:5px 10px;font:600 13px var(--sans);cursor:pointer;margin-right:8px;max-width:46vw}
-[data-city="tricity"]{display:none}
-body.city-tricity [data-city="tricity"]{display:block}
-body.city-tricity [data-city="bhiwani"]{display:none!important}
+/* city switch v2: data-city-show="live" only in an open city, "soon" only in a coming-soon city */
+body:not(.city-soon) [data-city-show="soon"]{display:none!important}
+body.city-soon [data-city-show="live"]{display:none!important}
 .soon-banner{background:#fff4dc;border-bottom:1px solid #e8d3a0;padding:12px 0;font-size:15px}
 .soon-banner .btn{display:inline-block;margin:6px 0 0;padding:7px 16px;font-size:14px;background:var(--plum);color:#fff;border-radius:20px;text-decoration:none}

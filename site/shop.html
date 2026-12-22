@@ -119,7 +119,7 @@ body.hi .shop-head p{letter-spacing:0}
 <nav class="tabs" id="tabs"></nav>
 <main class="wrap" id="cats" style="padding-bottom:110px"></main>
 
-<div class="cartbar" id="cartbar" data-city="bhiwani">
+<div class="cartbar" id="cartbar" data-city-show="live">
   <div class="sum"><span id="cbCount">0 items</span><br><b id="cbTotal">₹0</b></div>
   <button class="btn" id="openCart" type="button"><span data-l="en">View cart</span><span data-l="hi">कार्ट देखें</span></button>
 </div>
@@ -145,11 +145,11 @@ body.hi .shop-head p{letter-spacing:0}
 
   <div class="box2">
     <h3><span data-l="en">Delivery</span><span data-l="hi">डिलीवरी</span></h3>
-    <p class="note" style="margin:0 0 8px"><span data-l="en">Pickup + delivery ₹59 on every order.</span><span data-l="hi">हर ऑर्डर पर पिकअप + डिलीवरी ₹59।</span></p>
+    <p class="note" style="margin:0 0 8px"><span data-l="en">Pickup + delivery <span data-cv="fees.pickupDelivery" data-cv-fmt="rs">₹59</span> on every order.</span><span data-l="hi">हर ऑर्डर पर पिकअप + डिलीवरी <span data-cv="fees.pickupDelivery" data-cv-fmt="rs">₹59</span>।</span></p>
     <label class="radio"><input type="radio" name="dl" value="trial" checked> <span><span data-l="en">Free trial at your door (kacchi stitch)</span><span data-l="hi">घर पर मुफ़्त ट्रायल (कच्ची सिलाई)</span> — ₹0</span></label>
-    <label class="radio"><input type="radio" name="dl" value="plain"> <span><span data-l="en">Skip the trial (a later trial costs ₹49)</span><span data-l="hi">ट्रायल नहीं चाहिए (बाद में ट्रायल ₹49)</span></span></label>
+    <label class="radio"><input type="radio" name="dl" value="plain"> <span><span data-l="en">Skip the trial (a later trial costs <span data-cv="fees.repeatTrial" data-cv-fmt="rs">₹49</span>)</span><span data-l="hi">ट्रायल नहीं चाहिए (बाद में ट्रायल <span data-cv="fees.repeatTrial" data-cv-fmt="rs">₹49</span>)</span></span></label>
     <label class="radio"><input type="checkbox" id="measure"> <span><span data-l="en">Measurement visit at home — free</span><span data-l="hi">घर पर नाप लेने आएँ — मुफ़्त</span></span></label>
-    <label class="radio"><input type="checkbox" id="express"> <span><span data-l="en">Express stitching</span><span data-l="hi">एक्सप्रेस सिलाई</span> — +20% (min ₹49)</span></label>
+    <label class="radio"><input type="checkbox" id="express"> <span><span data-l="en">Express stitching</span><span data-l="hi">एक्सप्रेस सिलाई</span> — +<span data-cv="expressPct">20</span>% (min <span data-cv="expressMin" data-cv-fmt="rs">₹49</span>)</span></label>
   </div>
 
   <div class="box2">
@@ -162,7 +162,7 @@ body.hi .shop-head p{letter-spacing:0}
     <h3><span data-l="en">Pickup details</span><span data-l="hi">पिकअप की जानकारी</span></h3>
     <label class="field"><span data-l="en">Your name</span><span data-l="hi">आपका नाम</span><input id="cName" autocomplete="name"></label>
     <label class="field"><span data-l="en">Mobile number</span><span data-l="hi">मोबाइल नंबर</span><input id="cPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13"></label>
-    <label class="field"><span data-l="en">Pickup address in Bhiwani</span><span data-l="hi">भिवानी में पिकअप का पता</span><textarea id="cAddr" rows="2" autocomplete="street-address"></textarea></label>
+    <label class="field"><span data-l="en">Pickup address in <span data-cv="name">Bhiwani</span></span><span data-l="hi"><span data-cv="name">भिवानी</span> में पिकअप का पता</span><textarea id="cAddr" rows="2" autocomplete="street-address"></textarea></label>
     <label class="field"><span data-l="en">Pickup time</span><span data-l="hi">पिकअप का समय</span>
       <select id="cSlot"><option>8 am – 10 am</option><option>10 am – 12 pm</option><option>12 pm – 2 pm</option><option>2 pm – 4 pm</option><option>4 pm – 6 pm</option></select>
       <small class="incl" style="display:block;margin-top:4px"><span data-l="en">Order online any time, 24 hours. Pickups run 8 am – 6 pm; the earliest free slot is shown first.</span><span data-l="hi">ऑनलाइन ऑर्डर 24 घंटे करें। पिकअप सुबह 8 – शाम 6; सबसे पहला खाली समय ऊपर दिखता है।</span></small></label>
@@ -182,10 +182,10 @@ body.hi .shop-head p{letter-spacing:0}
 <footer><div class="wrap">
   <div class="cols">
     <div><h4>Contact</h4><ul>
-      <li><a href="https://wa.me/916280080140">WhatsApp +91 62800 80140</a></li><li><a href="tel:+918168626495">+91 81686 26495</a> (Manager, Bhiwani Branch)</li>
+      <li><a href="https://wa.me/916280080140">WhatsApp +91 62800 80140</a></li><li data-city-show="live"><a data-cv-tel href="tel:+918168626495"><span data-cv="managerPhone">+91 81686 26495</span></a> (<span data-cv="managerLabel">Manager, Bhiwani Branch</span>)</li>
       <li><a href="mailto:admin@laarasclothing.in">admin@laarasclothing.in</a></li>
       <li><a href="https://www.instagram.com/laarasclothing/" target="_blank" rel="noopener">Instagram @laarasclothing</a></li>
-      <li>Laara's Studio (Bhiwani Branch)<br>Shop No. 98, Huda Market, Sector 13, Bhiwani, Haryana-127021 · <a href="https://www.google.com/maps/search/?api=1&amp;query=Shop+98+Huda+Market+Sector+13+Bhiwani+Haryana+127021" target="_blank" rel="noopener">Directions</a></li>
+      <li data-city-show="live"><span data-cv="branch">Laara's Studio (Bhiwani Branch)</span><br><span data-cv="address">Shop No. 98, Huda Market, Sector 13, Bhiwani, Haryana-127021</span> · <a data-cv-maps href="https://www.google.com/maps/search/?api=1&amp;query=Shop+98+Huda+Market+Sector+13+Bhiwani+Haryana+127021" target="_blank" rel="noopener">Directions</a></li>
     </ul></div>
     <div><h4>Policies</h4><ul>
       <li><a href="terms.html">Terms &amp; Conditions</a></li>
@@ -291,8 +291,9 @@ function totals(){
     lines.push([k,L]);items+=L.q;if(L.amt==null)quote=true;else sub+=L.amt}
   const trial=(document.querySelector('input[name=dl]:checked')||{}).value!=='plain';
   const measure=document.getElementById('measure').checked, express=document.getElementById('express').checked;
-  const exp=express&&sub?Math.max(49,Math.round(sub*.2)):0;
-  const pickup=59, dlv=0, meas=0; // flat ₹59 pickup + delivery (26 Nov); trial free; FitXprt visit free (8 Dec 2026)
+  const C=window.LAARAS_CITY||{},F=C.fees||{},EP=(C.expressPct??20)/100,EM=C.expressMin??49; // the chosen city's fees (city switch, Dec 2026)
+  const exp=express&&sub?Math.max(EM,Math.round(sub*EP)):0;
+  const pickup=F.pickupDelivery??59, dlv=0, meas=0; // flat ₹59 pickup + delivery (26 Nov); trial free; FitXprt visit free (8 Dec 2026)
   const grand=sub+exp+meas+pickup+dlv; // no offers for now (removed 3 Dec 2026)
   return {sub,items,quote,lines,trial,measure,express,exp,pickup,dlv,meas,grand:Math.max(0,grand)};
 }
@@ -313,7 +314,7 @@ function render(){
    :'<p class="empty">Your cart is empty. Tick a style to add it.</p>';
   const row=(a,b,c='')=>`<tr class="${c}"><td>${a}</td><td>${b}</td></tr>`;
   document.getElementById('tot').innerHTML=
-    row('Stitching',rs(T.sub))+(T.exp?row('Express (+20%)',rs(T.exp)):'')+(T.measure?row('Measurement visit at home','Free'):'')+
+    row('Stitching',rs(T.sub))+(T.exp?row('Express (+'+((window.LAARAS_CITY||{}).expressPct??20)+'%)',rs(T.exp)):'')+(T.measure?row('Measurement visit at home','Free'):'')+
     row('Pickup + delivery',rs(T.pickup))+row(T.trial?'Trial at your door':'Trial skipped',T.trial?'Free':'—')+
     row('Estimated total',rs(T.grand),'g');
   document.getElementById('quoteNote').textContent=T.quote?'Lehenga, bridal, sherwani and designer pieces are priced after we see your design.':'';
@@ -368,7 +369,7 @@ placeBtn.onclick=async()=>{
   const itemLines=T.lines.map(([k,L],i)=>`${i+1}. ${L.name} × ${L.q} — ${L.amt==null?'By quote':(L.from?'from ':'')+rs(L.amt)}`+(L.parts.length?`\n   ${L.parts.join(', ')}`:'')).join('\n');
   const itemSummary=T.lines.map(([k,L])=>`${L.name} × ${L.q}`).join(', ');
   const extras=[T.exp?`Express ${rs(T.exp)}`:'',T.measure?'Measurement visit at home (free)':''].filter(Boolean).join('; ')||'None';
-  const delivery=(T.trial?'Free trial at the door':'Trial skipped')+'; pickup + delivery ₹59';
+  const delivery=(T.trial?'Free trial at the door':'Trial skipped')+'; pickup + delivery ₹'+(((window.LAARAS_CITY||{}).fees||{}).pickupDelivery??59)+'; city '+((window.LAARAS_CITY||{}).name||{en:'Bhiwani'}).en;
   const total=rs(T.grand)+(T.quote?' + quote items':'');
   const waOptin=document.getElementById('waOptin').checked?'yes':'no', mktOptin=document.getElementById('mktOptin').checked?'yes':'no', lang=document.body.classList.contains('hi')?'hi':'en';
   let m=`*New order — Laara's Studio*\nRef: ${id}\n\n${itemLines}\n\nStitching: ${rs(T.sub)}${T.quote?' + quote items':''}\n`;
@@ -407,9 +408,11 @@ const b=document.body,lb=document.getElementById('langBtn');
 const setL=hi=>{b.classList.toggle('hi',hi);lb.textContent=hi?'English':'हिंदी';document.documentElement.lang=hi?'hi':'en';try{localStorage.setItem('lang',hi?'hi':'en')}catch(e){};if(typeof buildSlots==='function')buildSlots()};
 let sv=null;try{sv=localStorage.getItem('lang')}catch(e){}
 setL(sv==='hi');lb.onclick=()=>setL(!b.classList.contains('hi'));
+window.addEventListener('laaras:city',()=>render()); // fees follow the chosen city
 render();
 }
 </script>
+<script src="/cities.js"></script>
 <script src="/city.js"></script>
 </body>
 </html>
