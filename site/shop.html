@@ -202,6 +202,8 @@ body.hi .shop-head p{letter-spacing:0}
 {
 const WA='916280080140';
 // Google Apps Script web app URL (orders → Google Sheet + email to admin + WhatsApp via AiSensy). Leave '' to skip.
+// Same order is also saved in the app's database (Admin › Orders › Website), 25 Dec 2026.
+const APP_ORDER_ENDPOINT='https://asia-south1-laaras-clothing.cloudfunctions.net/webOrder';
 const ORDER_ENDPOINT='https://script.google.com/macros/s/AKfycbwuqvpbsLW93DDf5JDhmf2NPrAgNpFvuQB7rMVkUo4YqwKKIs38XptoPMNUKB2_mm5U/exec';
 const NECK=[['Round neck',0],['V neck',0],['U neck',0],['Square neck',0],['Boat neck',0],['Split neck',0],['Notch neck',0],['Keyhole neck',0],['Sweetheart neck',0],['Angled neck',0],['Zigzag neck',0],['Step neck',0],['Scallop neck',0],['Piping neck',49],['Placket neck',39],['Cutout neck',39],['High neck',39],['Halter neck',39],['Mandarin collar',49],['Overlap neck',49],['Potli button neck',59],['Dori & tassel neck',59],['Contrast patch neck',49],['Strappy neck',49],['Shirt collar',59],['Peter Pan collar',59],['Pintuck neck',59],['Layered neck',59],['Yoke neck',59],['Cowl neck',59]];
 const SLEEVE=[['Sleeveless',0],['Cap sleeve',0],['Elbow sleeve',0],['Three-quarter',0],['Full sleeve',0],['Slit sleeve',29],['Tulip sleeve',39],['Button sleeve',39],['Scalloped sleeve',49],['Cuff sleeve',39],['Cutout sleeve',49],['Tie-up sleeve',49],['Puff sleeve',59],['Bell sleeve',59],['Bishop sleeve',59],['Frill sleeve',59],['Bow sleeve',59],['Pintuck sleeve',59],['Lantern sleeve',79],['Cape sleeve',79]];
@@ -380,6 +382,10 @@ placeBtn.onclick=async()=>{
   const waUrl=`https://wa.me/${WA}?text=${encodeURIComponent(m)}`;
   // save a copy (Google Sheet + email to admin + WhatsApp updates if ticked) before opening WhatsApp
   const body=new URLSearchParams({'bot-field':'',ref:id,name,mobile:phone,address:addr,pickup_slot:slot,need_by:date,notes:note,items:itemLines,item_summary:itemSummary,delivery,extras,estimated_total:total,wa_optin:waOptin,mkt_optin:mktOptin,lang}).toString();
+  {let city='bhiwani';try{city=localStorage.getItem('city')||'bhiwani'}catch(e){}
+   const appBody=body+'&city='+encodeURIComponent(city);
+   try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);
+    await fetch(APP_ORDER_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:appBody,signal:ctl.signal});clearTimeout(t)}catch(e){}}
   if(ORDER_ENDPOINT){try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);
     await fetch(ORDER_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:ctl.signal});clearTimeout(t)}catch(e){}}
   cart={};save();render();
