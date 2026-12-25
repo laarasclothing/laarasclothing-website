@@ -88,7 +88,8 @@ export function applicationProblems(p) {
   if (!p.name || p.name.trim().length < 2) out.push('name');
   if (!/^\d{10}$/.test(String(p.phone || ''))) out.push('phone');
   if (!p.area) out.push('area');
-  if (!Array.isArray(p.geo) || p.geo.length !== 2) out.push('workSpot');
+  // Designers can be anywhere in India and only give their town (Lalit 25 Dec 2026): no map pin for them.
+  if (kind !== 'designer' && (!Array.isArray(p.geo) || p.geo.length !== 2)) out.push('workSpot');
   if (!identityDone(p.identity)) out.push(p.identity?.method !== 'digilocker' && p.identity?.photoUrl ? 'aadhaarLast4' : 'identity');
   if (needsPan(kind, p.tailorType) && !isPan(p.pan)) out.push('pan'); // designers, shops and home tailors are paid: PAN needed (TDS, gateway KYC)
   if (p.gstin && !isGstin(p.gstin)) out.push('gstin');

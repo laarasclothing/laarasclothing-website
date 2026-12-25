@@ -348,7 +348,10 @@ function designerPage() {
   const d = S.d; const b = d.business || {};
   const problems = designerProblems();
   const u = S.uname;
+  // Lalit 25 Dec 2026 (app PR 163): designers join from all of India, so show where customers can order their designs today.
+  const liveCities = Object.values(CITIES).filter((c) => c.status === 'live').map(cityName).join(', ');
   return `<h1>${esc(t('pdesigner.title'))}</h1>`
+    + card(label(t('pdesigner.citiesTitle').toUpperCase()) + p(liveCities || '…', 'jstrong') + small(t('pdesigner.citiesSub')), 'hl')
     + businessType(problems)
     + card(field(b.constitution && b.constitution !== 'individual' ? personNameLabel(b) : t('pdesigner.fullName'), 'name', { rerender: true, autocomplete: 'name', hint: b.constitution && b.constitution !== 'individual' ? t('pbiz.personHint') : undefined })
       + field(t('pdesigner.username'), 'username', { prefix: '@', tf: 'username', autocap: false, maxlength: 20, rerender: true, hint: u ? (u.ok ? t('pdesigner.usernameFree') : t(`pproblem.${u.problem}`)) : t('pdesigner.usernameHint') })
@@ -356,7 +359,6 @@ function designerPage() {
       + field(t('ptailor.phone'), 'phone', { prefix: '+91', tf: 'digits', maxlength: 10, inputmode: 'numeric' })
       // Lalit 25 Dec 2026 (app PR 158): designers are open to all of India, so no Studio city to pick, only their own town.
       + field(t('pdesigner.town'), 'area', { hint: t('pdesigner.townHint') })
-      + button(d.geo ? t('ptailor.located') : S.locating ? t('login.locating') : t('ptailor.locate'), 'locate', { kind: 'secondary', small: true, disabled: S.locating })
       + field(t('pdesigner.instagram'), 'instagram', { autocap: false }))
     + card(label(t('pdesigner.portfolio')) + photos('workPhotoUrls', 'work', 6) + small(t('pdesigner.portfolioSub')))
     + card(label(t('pdesigner.offer')) + chips('skills', SKILL_GROUPS.filter((g) => g !== 'alteration').map((g) => ({ value: g, label: t(`cat.${(sectionForGroup(g) || {}).id || g}`) })), true) + small(t('pdesigner.feeNote')))
@@ -629,9 +631,8 @@ const ACT = {
     S.busy = true; S.err = ''; render();
     try {
       const d = S.d;
-      const found = resolveCity(d.geo, CITIES);
       const { termsAccepted, hasGst, legalName, gstin, zonesText, ...rest } = designerApp();
-      await call('registerPartner', { ...rest, business: d.business || {}, cityId: d.cityId || (found.city && found.city.id) || null });
+      await call('registerPartner', { ...rest, geo: null, business: d.business || {}, cityId: null }); // designers give no pin (app PR 163)
       go('sent');
     } catch (e) { S.err = serverErr(e, 'pproblem'); } finally { S.busy = false; render(); }
   },
