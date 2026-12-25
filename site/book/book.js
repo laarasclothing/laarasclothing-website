@@ -17,13 +17,15 @@ import {
 } from '../partners/lib/catalogue.js';
 import { studioOption, lateForNeedBy } from '../partners/lib/booking.js';
 import { customerTotal } from '../partners/lib/pricing.js';
-import { addressProblems, advanceFor, chatOpen, customQuoteProblems, canPayNow, payNowAmount, advanceUnpaid } from '../partners/lib/customer.js';
+import { addressProblems, advanceFor, chatOpen, customQuoteProblems, canPayNow, payNowAmount, advanceUnpaid, canChangeBeforePickup, ISSUE_KINDS } from '../partners/lib/customer.js';
 import { listedDesigns, designFromPrice, canStitchDesign } from '../partners/lib/collections.js';
 import { quoteOptions, canEditQuote } from '../partners/lib/quotes.js';
 import { EVENT_BUFFER_DAYS } from '../partners/lib/designers.js';
+import { trialOptions, rescheduleProblems, changesLeft, slotStartIst, trialOpen } from '../partners/lib/trial.js';
+import { FABRIC_PICK_MAX, fabricVisitFee, optionCost } from '../partners/lib/fabric.js';
 import { cleanIdeaFields, eventCheck, IDEA_OCCASIONS, IDEA_LEVELS, HANDWORK } from '../partners/lib/customIdeas.js';
 import { slotLabel } from '../partners/lib/city.js';
-import { visitHours, slotInHours } from '../partners/lib/safety.js';
+import { visitHours, slotInHours, visitSlotLabel } from '../partners/lib/safety.js';
 import { COLOURS } from '../partners/lib/colours.js';
 import { pinInfo, addressProblem, locate, words } from '../addr-check.js';
 import { FIELDS, GARMENTS } from '../partners/lib/data/measurementTemplates.js';
@@ -78,6 +80,7 @@ const S = {
   me: null, req: null, meas: null, msgs: null, chatText: '', chatBusy: false,
   rate: { tailor: 0, fit: null, rider: 0, comment: '', busy: false, done: false, err: '' }, // signed-in customer's profile, pending change request, measurement profiles
   acct: { edit: false, form: null, problems: [], err: '', busy: false, askDelete: false, reason: '' },
+  ofx: null, approval: null, trialSel: null, fab: null, reas: null,
   designs: null, dz: undefined, cq: freshCq(), myQuotes: null, quote: undefined, qPick: null, payBusy: false, payMsg: '',
 };
 function freshCq() { return { garment: 'lehenga', occasion: null, level: null, handwork: [], description: '', budget: '', event: '', files: [], tried: false, busy: false, err: '', sent: null }; }
@@ -110,7 +113,7 @@ function steps(current) {
 const myName = () => (S.me && S.me.name) || '';
 function custTabs() {
   const pg = S.route.page;
-  const on = { styles: 'book', design: 'book', tailors: 'book', book: 'book', booked: 'orders', orders: 'orders', order: 'orders', chat: 'orders', rate: 'orders', measures: 'measures', account: 'account', designs: 'book', dz: 'book', custom: 'book', quote: 'book' }[pg];
+  const on = { styles: 'book', design: 'book', tailors: 'book', book: 'book', booked: 'orders', orders: 'orders', order: 'orders', chat: 'orders', rate: 'orders', trial: 'orders', fabric: 'orders', reassign: 'orders', measures: 'measures', account: 'account', designs: 'book', dz: 'book', custom: 'book', quote: 'book' }[pg];
   const tab = (key, href, text) => `<a class="ctab${on === key ? ' on' : ''}" href="${href}">${esc(text)}</a>`;
   return `<nav class="ctabs" aria-label="${esc(L('My Laara’s', 'मेरा लारा’ज़'))}">${tab('book', '#/', L('Book', 'बुक करें'))}${tab('orders', '#/orders', t('tab.orders'))}${tab('measures', '#/measures', t('tab.measures'))}${tab('account', '#/account', t('tab.profile'))}</nav>`;
 }
@@ -390,11 +393,12 @@ function orderPage() {
   return `${backLink('#/orders')}<div class="bhead"><h1>${esc(t('order.title', { no: o.no }))}</h1>${statusPill(o.status)}</div>
     ${p(`${o.design && o.design.title ? `${o.design.title} · ` : ''}${o.styleName || ''} · ${t('order.stitchedBy', { name: o.tailorName || '' })}`)}
     ${o.status === 'awaiting_tailor' ? card(small(t('order.awaiting', { name: o.tailorName })), 'gold') : ''}
-    ${o.status === 'needs_new_tailor' ? card(`${small(t('order.needsTailor'))}<a class="btn btn-wa jbtn small" href="${WA}?text=${encodeURIComponent(`Hi Laara's, order ${o.no}: please help me choose a new tailor`)}">WhatsApp</a>`, 'gold') : ''}
+    ${o.status === 'needs_new_tailor' ? card(`<b>${esc(t('reassign.title'))}</b>${small(t('order.needsTailor'))}<a class="btn btn-plum jbtn small" href="#/reassign/${esc(o.id)}">${esc(t('reassign.choose'))}</a>`, 'gold') : ''}
+    ${orderActions(o)}
     ${track}
     ${S.code ? card(`${label(t('booked.code'))}<div class="code">${esc(String(S.code).split('').join(' '))}</div>${small(t('order.codeHelp'))}`) : ''}
     ${card(`${row(t('order.pickupAt', { slot: o.pickupSlot ? slotLabel(o.pickupSlot) : '' }), fmtDate(o.pickupDay || o.createdAt))}${row(L('Ready by', 'तैयार होगा'), fmtDate(o.readyDate))}
-      ${(o.lines || []).filter((l) => l.amount).map((l) => row(t(`tl.line.${l.key}`, { defaultValue: l.key }), rs(l.amount))).join('')}<div class="brow total"><span>${esc(t('order.total'))}</span><b>${rs(o.total)}</b></div>${(o.paidOnline || 0) + (o.advancePaid || 0) > 0 ? row(t('pay.paid'), rs((o.paidOnline || 0) + (o.advancePaid || 0))) : ''}${small(t('order.payOnDelivery'))}`)}
+      ${(o.lines || []).map((l) => row(l.key === 'trial' && o.deliveryKind === 'fitCheckDelivery' ? t('review.fitCheck') : t(LINE_KEYS[l.key] || `tl.line.${l.key}`, { defaultValue: l.key }), l.amount === 0 ? t('common.free') : rs(l.amount))).join('')}<div class="brow total"><span>${esc(t('order.total'))}</span><b>${rs(o.total)}</b></div>${(o.paidOnline || 0) + (o.advancePaid || 0) > 0 ? row(t('pay.paid'), rs((o.paidOnline || 0) + (o.advancePaid || 0))) : ''}${small(o.trialSkipped ? t('order.trialSkipped') : t('order.payOnDelivery'))}`)}
     ${canPayNow(o) ? card(`${advanceUnpaid(o) ? `<b>${esc(t('fabric.advanceDue', { amount: rs(o.advanceDue) }))}</b>${small(t('fabric.advanceHeld'))}` : ''}${button(advanceUnpaid(o) ? t('fabric.payAdvance', { amount: rs(payNowAmount(o)) }) : t('pay.now', { amount: payNowAmount(o) }), 'payOrder', { disabled: S.payBusy })}${S.payMsg ? small(S.payMsg, 'center') : ''}`, 'gold') : ''}
     ${(o.status === 'delivered' && !o.rated) || (!o.isStudio && chatOpen(o)) ? `<div class="jrow">${o.status === 'delivered' && !o.rated ? `<a class="btn btn-ghost jbtn" href="#/rate/${esc(o.id)}">${esc(t('myorders.rate', { defaultValue: t('rate.title') }))}</a>` : ''}${!o.isStudio && chatOpen(o) ? `<a class="btn btn-plum jbtn" href="#/chat/${esc(o.id)}">${esc(t('order.chatWith', { defaultValue: t('chat.open') }))}</a>` : ''}</div>` : ''}
     ${card(`${small(L('Need help with this order? WhatsApp us with your order number.', 'इस ऑर्डर में मदद चाहिए? ऑर्डर नंबर के साथ WhatsApp करें।'))}<a class="btn btn-wa jbtn small" href="${WA}?text=${encodeURIComponent(`Hi Laara's, about order ${o.no}`)}">WhatsApp</a>`)}
@@ -440,7 +444,7 @@ function dzPage() {
   const d = S.dz;
   if (d === undefined) return p(t('common.loading'));
   const style = d && findStyle(d.styleId);
-  if (!d || !style || d.listed === false || d.underReview) return `${backLink('#/designs')}${p(t('designs.missing'))}`;
+  if (!d || !style || d.listed === false || d.underReview || d.adminHidden) return `${backLink('#/designs')}${p(t('designs.missing'))}`;
   const photos = (d.photos || []).filter(Boolean);
   const from = designFromPrice(d);
   return `${backLink('#/designs')}
@@ -506,11 +510,144 @@ function quotePage() {
       ${button(`${t('quote.accept')} · ${rs(adv)}`, 'qPay', { disabled: S.payBusy })}${S.payMsg ? small(S.payMsg, 'center') : ''}${button(t('quote.decline'), 'qDecline', { kind: 'secondary' })}` : ''}
     ${q.notes ? card(`${small(t('quote.notes'))}${p(q.notes)}`) : ''}`;
 }
+// ---------- order actions (app screen 7 and its sheets): move or cancel before pickup, trial, fit check, problems, fabric, measurements ----------
+const LINE_KEYS = { orderValue: 'review.stitching', pickupDelivery: 'review.pickupDelivery', trial: 'review.trial', repeatTrial: 'order.repeatTrial', discount: 'order.discount', designFee: 'designs.fee', fabric: 'fabric.line', fabricVisit: 'fabric.visitLine' };
+const msOf = (v) => (v == null ? null : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds ? v.seconds * 1000 : Date.parse(v) || null);
+const freshOfx = () => ({ sheet: null, day: null, slot: null, issue: { kind: 'fit', text: '', files: [] }, err: '', busy: false });
+function orderActions(o) {
+  const c = cityNow() || {};
+  const X = S.ofx || (S.ofx = freshOfx());
+  const lockH = c.pickupChangeLockHours ?? 1;
+  const canChange = (o.notHome && o.status === 'confirmed') || (o.pickupDay && o.pickupSlot && canChangeBeforePickup(o, slotStartIst(o.pickupDay, o.pickupSlot), Date.now(), lockH));
+  const delivered = msOf(o.deliveredAt);
+  const fixDays = c.fitFixDays ?? 7;
+  const canReport = o.status === 'delivered' && !(o.issue && o.issue.state === 'open') && (!delivered || Date.now() - delivered <= fixDays * 86400000);
+  const ap = S.approval;
+  const out = [];
+  if (o.status === 'cancelled') out.push(card(small(t('ordfix.cancelled')), 'gold'));
+  if (o.notHome) out.push(card(small(t('ordfix.missed')), 'gold'));
+  if (o.riderEta && Date.now() - o.riderEta.at < 3 * 3600000) out.push(card(`<b>${esc(t('onway.custTitle'))}</b>${p(Date.now() < o.riderEta.etaAt ? t('onway.custBody', { name: o.riderEta.riderName || t('onway.rider'), min: Math.max(1, Math.round((o.riderEta.etaAt - Date.now()) / 60000)) }) : t('onway.custSoon', { name: o.riderEta.riderName || t('onway.rider') }))}`, 'gold'));
+  if (ap && ap.status === 'pending' && ap.profile) {
+    const vals = Object.entries(ap.profile.values || {}).map(([k, v]) => row(fieldName(k), fieldVal(v))).join('');
+    out.push(card(`<b>${esc(t('order.approveTitle'))}</b>${small(t('order.approveBody', { name: ap.fitExpertName || '' }))}${vals}${button(t('order.approve'), 'approveMeas', { disabled: X.busy })}`, 'gold'));
+  }
+  if (trialOpen(o)) out.push(`<a class="jcard gold linkcard" href="#/trial/${esc(o.id)}"><b>${esc(t(o.status === 'trial_ready' ? 'trial.kacchiCardTitle' : 'trial.cardTitle', { day: fmtDate(o.trial.day), slot: slotLabel(o.trial.slot) }))}</b>${small(t(o.status === 'trial_ready' ? 'trial.kacchiCardSub' : 'trial.cardSub'))}</a>`);
+  if (o.fabricConsult) out.push(`<a class="jcard linkcard" href="#/fabric/${esc(o.id)}"><b>${esc(t('fabric.title'))}</b>${small(t(`fabric.status.${o.fabricConsult.status}`))}</a>`);
+  if (o.delays && o.delays.length && o.status !== 'delivered') { const d = o.delays[o.delays.length - 1]; out.push(card(`<b>${esc(t('order.delayTitle', { date: fmtDate(o.readyDate) }))}</b>${d.reason ? small(t('order.delayWhy', { reason: d.reason })) : ''}`, 'gold')); }
+  if (o.issue) out.push(card(`<b>${esc(t('ordfix.issueTitle'))}</b>${small(`${t(`ordfix.kind.${o.issue.kind}`)} · ${o.issue.state === 'open' ? t('ordfix.issueOpen') : t('ordfix.issueClosed')}`)}${small(o.issue.text)}`, 'gold'));
+  if (canChange) {
+    out.push(card(`${small(t('ordfix.changeNote', { hours: lockH }))}<div class="jrow">${button(t('ordfix.move'), 'ofxMove', { kind: 'secondary', small: true })}${button(t('ordfix.cancel'), 'ofxCancel', { kind: 'secondary', small: true })}</div>`));
+    if (X.sheet === 'move') {
+      const days = pickupDays();
+      const day = X.day || days[1];
+      const slots = (c.pickupSlots || []).filter((sl) => slotOpen(day, sl));
+      out.push(card(`<b>${esc(t('ordfix.move'))}</b><div class="jchips">${days.map((d, i) => chip(day === d, 'ofxDay', d, i === 0 ? t('book.today') : i === 1 ? t('book.tomorrow') : fmtDate(d))).join('')}</div>
+        <div class="jchips">${slots.map((sl) => chip(X.slot === sl, 'ofxSlot', sl, slotLabel(sl))).join('')}</div>${slots.length ? '' : small(t('book.noSlots'))}
+        ${X.err ? red(X.err) : ''}${button(t('ordfix.moveSave'), 'ofxMoveSave', { disabled: X.busy || !X.slot })}`, 'gold'));
+    }
+    if (X.sheet === 'cancel') out.push(card(`<b>${esc(t('ordfix.cancelTitle'))}</b>${p(t('ordfix.cancelBody'))}${X.err ? red(X.err) : ''}<div class="jrow">${button(t('ordfix.keep'), 'ofxClose', { kind: 'secondary', small: true })}${button(t('ordfix.cancelYes'), 'ofxCancelYes', { small: true, disabled: X.busy })}</div>`, 'gold'));
+  }
+  if (canReport && !o.fitOk) out.push(card(`<b>${esc(t('fitpromise.askTitle'))}</b>${small(t('fitpromise.askBody', { days: fixDays }))}<div class="jrow">${button(t('fitpromise.allGood'), 'fitOk', { small: true, disabled: X.busy })}${button(t('fitpromise.needFix'), 'ofxIssue', { kind: 'secondary', small: true })}</div>`, 'gold'));
+  if (canReport && o.fitOk && X.sheet !== 'issue') out.push(button(t('ordfix.report', { days: fixDays }), 'ofxIssue', { kind: 'secondary' }));
+  if (canReport && X.sheet === 'issue') {
+    const I = X.issue;
+    out.push(card(`<b>${esc(t('ordfix.issueTitle'))}</b><div class="jchips">${ISSUE_KINDS.map((k) => chip(I.kind === k, 'ofxKind', k, t(`ordfix.kind.${k}`))).join('')}</div>
+      <label class="jfield"><span class="jflabel">${esc(t('ordfix.issueText'))}</span><textarea data-bind="ofx.text" rows="3" maxlength="500">${esc(I.text)}</textarea></label>
+      <div class="cqpics">${I.files.map((f, i) => `<span class="cqpic"><img src="${esc(f.url)}" alt=""><button type="button" data-act="ofxRm" data-val="${i}" aria-label="${esc(L('Remove', 'हटाएँ'))}">×</button></span>`).join('')}${I.files.length < 4 ? `<label class="cqadd" aria-label="${esc(L('Add photo', 'फ़ोटो जोड़ें'))}">+<input type="file" accept="image/*" id="ofxFile" hidden></label>` : ''}</div>
+      ${small(t('ordfix.issueHow'))}${X.err ? red(X.err) : ''}${button(t('ordfix.issueSend'), 'ofxIssueSend', { disabled: X.busy || I.text.trim().length < 10 })}`, 'gold'));
+  }
+  return out.join('');
+}
+const fixErr = (e) => String((e && e.message) || '').split(',').map((k) => t(`ordfix.problem.${k}`, { defaultValue: k })).join(' ') || t('ordfix.couldNot');
+// Trial at home (app trial screen): confirm you'll be home, or move the slot (a set number of times, until an hour before).
+function trialPage() {
+  if (!S.user) return ordersPage();
+  const o = S.order; const c = cityNow();
+  if (!o || !c) return p(t('common.loading'));
+  if (!o.trial) return `${backLink(`#/order/${esc(o.id)}`)}${p(t('trial.notYet'))}`;
+  const T = S.trialSel || (S.trialSel = { day: null, slot: null, msg: '', ok: false, busy: false });
+  const opts = trialOptions(msOf(o.status === 'trial_ready' ? o.trialReadyAt : o.readyAt) || Date.now(), c);
+  const days = [...new Set(opts.map((x) => x.day))];
+  const day = T.day ?? o.trial.day;
+  const slots = opts.filter((x) => x.day === day).map((x) => x.slot);
+  const left = changesLeft(o.trial, c);
+  const locked = rescheduleProblems(o, { day: -1, slot: '' }, c).some((k) => ['tooLate', 'tooManyChanges', 'notReady'].includes(k));
+  const problems = T.slot ? rescheduleProblems(o, { day, slot: T.slot }, c) : ['slot'];
+  return `${backLink(`#/order/${esc(o.id)}`)}<h1>${esc(t('trial.title'))}</h1>
+    ${card(`${label(o.trial.auto ? t('trial.bookedByApp') : t('trial.bookedByYou'))}<h2>${esc(fmtDate(o.trial.day))} · ${esc(slotLabel(o.trial.slot))}</h2>${small(t(o.status === 'trial_ready' ? 'trial.kacchiWhat' : 'trial.what', { no: o.no }))}${row(t('trial.changesLeft'), String(left))}
+      ${o.trial.confirmedAt ? small(`✓ ${t('trial.confirmed')}`, 'green') : `${small(t('trial.askConfirm'))}${button(t('trial.imHome'), 'trialHome', { disabled: T.busy })}`}`, 'gold')}
+    ${locked ? card(p(left === 0 ? t('trial.noChanges') : t('trial.tooLate'))) : card(`${label(t('trial.change'))}<div class="jchips">${days.map((d) => chip(day === d, 'trialDay', d, fmtDate(d))).join('')}</div>
+      <div class="jchips">${slots.map((sl) => chip(T.slot === sl, 'trialSlot', sl, slotLabel(sl))).join('')}</div>${small(t('trial.rules', { n: left }))}
+      ${button(t('trial.save'), 'trialSave', { disabled: T.busy || problems.length > 0 })}`)}
+    ${T.msg ? small(T.msg, T.ok ? 'green' : 'red') : ''}`;
+}
+// Fabric consultation (design and custom orders): tick up to 3 fabric options, book the FitXprt home visit.
+function fabricPage() {
+  if (!S.user) return ordersPage();
+  const o = S.order; const c = cityNow();
+  if (!o || !c) return p(t('common.loading'));
+  const fc = o.fabricConsult;
+  if (!fc) return `${backLink(`#/order/${esc(o.id)}`)}${p(t('fabric.none'))}`;
+  const F = S.fab || (S.fab = { picked: null, day: null, slot: null, err: '', busy: false });
+  const ticks = F.picked ?? fc.picked ?? [];
+  const base = pickupDays()[0];
+  const days = [1, 2, 3, 4, 5].map((n) => base + n * 86400000);
+  const day = F.day || days[0];
+  const hrs = visitHours(c, day);
+  const slots = (c.pickupSlots || []).filter((sl) => slotOpen(day, sl) && slotInHours(sl, hrs));
+  const slot = slots.includes(F.slot) ? F.slot : slots[0] || null;
+  const fee = fabricVisitFee(fc, c.fees);
+  const step = { selecting: 1, optionsSent: 2, visitBooked: 3, done: 4 }[fc.status] || 1;
+  const st8 = (n) => (step > n ? 'done' : step === n ? 'now' : '');
+  return `${backLink(`#/order/${esc(o.id)}`)}<h1>${esc(t('fabric.title'))}</h1>
+    <ol class="track"><li class="done">${esc(t('fabric.t1'))}</li><li class="${st8(1)}">${esc(t('fabric.t2'))}</li><li class="${st8(2)}">${esc(t('fabric.t3', { n: FABRIC_PICK_MAX }))}</li><li class="${st8(3)}">${esc(t('fabric.t4'))}${fc.visit ? ` · ${esc(fmtDate(fc.visit.day))} ${esc(slotLabel(fc.visit.slot))}` : ''}</li></ol>
+    ${fc.status === 'selecting' ? card(p(t('fabric.shortlyBody')), 'gold') : ''}
+    ${fc.final ? card(`${label(t('fabric.finalTitle'))}<b>${esc(fc.final.name)}</b>${small(t('fabric.costLine', { per: rs(fc.final.pricePerM), m: fc.final.metres, cost: rs(fc.final.cost) }))}`, 'gold') : ''}
+    ${fc.options && fc.options.length && !fc.final ? `${label(t('fabric.pickTitle', { n: FABRIC_PICK_MAX }))}${small(t('fabric.pickedN', { n: ticks.length, max: FABRIC_PICK_MAX }))}
+      ${fc.options.map((f) => { const on = ticks.includes(f.id); return `<button type="button" class="fabopt${on ? ' on' : ''}" aria-pressed="${on}" data-act="fabTick" data-val="${esc(f.id)}">${f.photoUrl ? `<img src="${esc(f.photoUrl)}" alt="">` : '<span class="ph"></span>'}<span><b>${esc(f.name)}</b><small>${esc(t('fabric.costLine', { per: rs(f.pricePerM), m: f.metres, cost: rs(optionCost(f)) }))}</small></span><i>${on ? '✓' : '○'}</i></button>`; }).join('')}
+      ${card(`${label(t('fabric.homeTitle'))}${small(t('fabric.homeBody'))}${small(fee ? t('fabric.visitFee', { fee: rs(fee) }) : t('fabric.visitFree'))}
+        <div class="jchips">${days.map((d) => chip(day === d, 'fabDay', d, fmtDate(d))).join('')}</div>
+        <div class="jchips">${slots.map((sl) => chip(slot === sl, 'fabSlot', sl, visitSlotLabel(sl, hrs))).join('')}</div>${slots.length ? '' : small(t('book.noSlots'))}${small(t('fabric.priceNote'))}`)}
+      ${F.err ? red(F.err) : ''}${button(fee ? t('fabric.bookPaid', { fee: rs(fee) }) : t('fabric.bookFree'), 'fabBook', { disabled: F.busy || !ticks.length || !slot })}` : ''}`;
+}
+// Your tailor couldn't take it (app screen 76): choose another tailor or Laara's Studio, or cancel free.
+function reassignPage() {
+  if (!S.user) return ordersPage();
+  const o = S.order;
+  const A = S.reas;
+  if (!o || !A || !A.choices) return p(t('common.loading'));
+  if (o.status !== 'needs_new_tailor') return `${card(small(t('reassign.done', { name: o.tailorName })))}<a class="btn btn-plum jbtn" href="#/order/${esc(o.id)}">${esc(t('booked.track'))}</a>`;
+  const last = (o.history || [])[(o.history || []).length - 1];
+  const diff = (price) => (price > o.orderValue ? t('reassign.more', { d: rs(price - o.orderValue) }) : price < o.orderValue ? t('reassign.less', { d: rs(o.orderValue - price) }) : t('reassign.same'));
+  const pick = A.pick;
+  return `${backLink(`#/order/${esc(o.id)}`)}<h1>${esc(t('reassign.title'))}</h1>
+    ${card(`<b>${esc(t('reassign.sorry'))}</b>${small(t('reassign.apology'))}${small(t('reassign.body', { name: (last && last.name) || o.tailorName, style: o.styleName || '' }))}`, 'gold')}
+    ${A.choices.some((x) => x.price > o.orderValue) ? card(`<b>${esc(t('reassign.priceAlert'))}</b>${small(t('reassign.priceAlertBody', { price: rs(o.orderValue) }))}`) : ''}
+    ${label(t('reassign.choose'))}
+    ${A.choices.map((x) => radio(pick && pick !== 'cancel' && pick.tailorUid === x.tailorUid, 'reasPick', x.tailorUid, `${x.name} · ${rs(x.price)}`, `${x.isStudio ? t('tl.studioSub') : `${x.rating ? `★ ${x.rating} · ` : ''}${x.km != null ? `${x.km} km` : ''}`} · ${t('tl.ready', { date: fmtDate(x.readyDate) })} · ${x.instant ? t('reassign.instant') : t('reassign.check')} · ${diff(x.price)}`)).join('')}
+    ${radio(pick === 'cancel', 'reasPick', 'cancel', t('reassign.cancel'), t('reassign.cancelSub'))}
+    ${small(t('reassign.never'))}
+    ${button(pick === 'cancel' ? t('reassign.cancelBtn') : t('reassign.confirm', { name: pick ? pick.name : '', price: rs((pick && pick.price) || 0) }), 'reasGo', { disabled: A.busy || !pick })}`;
+}
+async function uploadPhotos(files, folder) {
+  const out = [];
+  for (const f of files) {
+    const r = sref(storage, `partners/${S.user.uid}/${folder}/${Date.now()}.jpg`);
+    await uploadBytes(r, await shrink(f.file), { contentType: 'image/jpeg' });
+    out.push(await getDownloadURL(r));
+  }
+  return out;
+}
+async function ofxRun(fn, after) {
+  const X = S.ofx; X.busy = true; X.err = ''; render();
+  try { await fn(); X.sheet = null; if (after) after(); } catch (e) { X.err = fixErr(e); }
+  X.busy = false; render();
+}
 const appSoon = () => small(L("Laara's app is launching soon. Your orders will be there too, with the same mobile number.", 'लारा\'ज़ ऐप जल्द आ रहा है। उसी मोबाइल नंबर से आपके ऑर्डर वहाँ भी दिखेंगे।'), 'center');
 const goHome = () => { setTimeout(() => { if (['design', 'tailors', 'book'].includes(S.route.page)) location.hash = '#/'; }, 0); return ''; };
 const backLink = (href) => `<a class="back" href="${href}">‹ ${esc(t('common.back', { defaultValue: 'Back' }))}</a>`;
 
-const PAGES = { designs: designsPage, dz: dzPage, custom: customPage, quote: quotePage, styles: stylesPage, design: designPage, tailors: tailorsPage, book: bookPage, booked: bookedPage, orders: ordersPage, order: orderPage, measures: measuresPage, account: accountPage, chat: chatPage, rate: ratePage };
+const PAGES = { trial: trialPage, fabric: fabricPage, reassign: reassignPage, designs: designsPage, dz: dzPage, custom: customPage, quote: quotePage, styles: stylesPage, design: designPage, tailors: tailorsPage, book: bookPage, booked: bookedPage, orders: ordersPage, order: orderPage, measures: measuresPage, account: accountPage, chat: chatPage, rate: ratePage };
 /** PIN hint under the pincode box (same as the app): city check, district/state, post-office areas to tap. */
 async function pinHint() {
   const box = document.getElementById('bkPin');
@@ -547,11 +684,14 @@ let unsub = [];
 const stopSubs = () => { unsub.forEach((f) => { try { f(); } catch (e) { /* gone */ } }); unsub = []; };
 function onRoute() {
   const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
-  const page = { '': 'styles', design: 'design', tailors: 'tailors', book: 'book', booked: 'booked', orders: 'orders', order: 'order', measures: 'measures', account: 'account', chat: 'chat', rate: 'rate', designs: 'designs', dz: 'dz', custom: 'custom', quote: 'quote' }[parts[0]] || 'styles';
+  const page = { '': 'styles', design: 'design', tailors: 'tailors', book: 'book', booked: 'booked', orders: 'orders', order: 'order', measures: 'measures', account: 'account', chat: 'chat', rate: 'rate', designs: 'designs', dz: 'dz', custom: 'custom', quote: 'quote', trial: 'trial', fabric: 'fabric', reassign: 'reassign' }[parts[0]] || 'styles';
   S.route = { page, id: parts[1] || null };
   stopSubs(); S.order = null; S.code = null;
   if (page === 'tailors') loadTailors();
-  if (['booked', 'order', 'chat', 'rate'].includes(page) && S.user && S.route.id) watchOrder(S.route.id);
+  if (['booked', 'order', 'chat', 'rate', 'trial', 'fabric', 'reassign'].includes(page) && S.user && S.route.id) watchOrder(S.route.id);
+  S.ofx = freshOfx(); S.approval = null; S.trialSel = null; S.fab = null; S.reas = null;
+  if (page === 'order' && S.user && S.route.id) unsub.push(onSnapshot(doc(db, 'measurementApprovals', S.route.id), (d) => { S.approval = d.exists() ? d.data() : null; render(); }, () => {}));
+  if (page === 'reassign' && S.user && S.route.id) { S.reas = { choices: null, pick: null, busy: false }; call('reassignOptions', { orderId: S.route.id }).then((r) => { const ch = (r && r.choices) || []; S.reas = { choices: ch, pick: ch[0] || 'cancel', busy: false }; render(); }).catch(() => { S.reas = { choices: [], pick: 'cancel', busy: false }; render(); }); }
   if (page === 'chat' && S.user && S.route.id) { S.msgs = null; unsub.push(onSnapshot(query(collection(db, 'orders', S.route.id, 'messages'), orderBy('at', 'asc'), limit(200)), (q) => { S.msgs = q.docs.map((d) => ({ id: d.id, ...d.data() })); render(); const c = document.querySelector('.chat'); if (c) c.scrollTop = c.scrollHeight; }, () => { S.msgs = []; render(); })); }
   if (page === 'rate') S.rate = { tailor: 0, fit: null, rider: 0, comment: '', busy: false, done: false, err: '' };
   if (page === 'orders' && S.user) watchOrders();
@@ -579,7 +719,7 @@ async function loadDesigns() {
   if (!c) return;
   S.designs = null;
   try {
-    const snap = await getDocs(query(collection(db, 'designs'), where('cityId', '==', c.id), where('listed', '==', true), limit(200)));
+    const snap = await getDocs(query(collection(db, 'designs'), where('listed', '==', true), limit(300))); // every city's designs: designers are open to all of India (25 Dec 2026)
     const ms = (v) => (v && v.toMillis ? v.toMillis() : v || 0);
     S.designs = listedDesigns(snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) })), c.id);
   } catch (e) { S.designs = []; }
@@ -727,6 +867,49 @@ const ACT = {
   smsOtp: () => sendOtp(true),
   changePhone: () => { S.otp.sent = null; S.otp.code = ''; S.otp.msg = ''; render(); },
   verifyOtp: () => verifyOtp(),
+  ofxMove: () => { S.ofx.sheet = S.ofx.sheet === 'move' ? null : 'move'; S.ofx.day = null; S.ofx.slot = null; S.ofx.err = ''; render(); },
+  ofxCancel: () => { S.ofx.sheet = S.ofx.sheet === 'cancel' ? null : 'cancel'; S.ofx.err = ''; render(); },
+  ofxClose: () => { S.ofx.sheet = null; render(); },
+  ofxDay: (el) => { S.ofx.day = Number(el.dataset.val); S.ofx.slot = null; render(); },
+  ofxSlot: (el) => { S.ofx.slot = el.dataset.val; render(); },
+  ofxMoveSave: () => ofxRun(() => call('changePickup', { orderId: S.order.id, day: S.ofx.day || pickupDays()[1], slot: S.ofx.slot })),
+  ofxCancelYes: () => ofxRun(() => call('cancelMyOrder', { orderId: S.order.id, reason: '' })),
+  ofxIssue: () => { S.ofx.sheet = 'issue'; S.ofx.issue = { kind: 'fit', text: '', files: [] }; S.ofx.err = ''; render(); },
+  ofxKind: (el) => { S.ofx.issue.kind = el.dataset.val; render(); },
+  ofxRm: (el) => { S.ofx.issue.files.splice(Number(el.dataset.val), 1); render(); },
+  ofxIssueSend: () => { const I = S.ofx.issue; ofxRun(async () => call('reportIssue', { orderId: S.order.id, kind: I.kind, text: I.text.trim(), photos: await uploadPhotos(I.files, 'issues') })); },
+  fitOk: () => { const id = S.order.id; ofxRun(() => call('confirmFit', { orderId: id }), () => go(`#/rate/${id}`)); },
+  approveMeas: () => ofxRun(() => call('approveMeasurements', { orderId: S.order.id })),
+  trialDay: (el) => { S.trialSel.day = Number(el.dataset.val); S.trialSel.slot = null; render(); },
+  trialSlot: (el) => { S.trialSel.slot = el.dataset.val; render(); },
+  trialHome: async () => { const T = S.trialSel; T.busy = true; render(); try { await call('confirmTrial', { orderId: S.order.id }); T.msg = ''; } catch (e) { T.msg = String((e && e.message) || e); T.ok = false; } T.busy = false; render(); },
+  trialSave: async () => {
+    const T = S.trialSel; const o = S.order;
+    T.busy = true; T.msg = ''; render();
+    try { await call('rescheduleTrial', { orderId: o.id, day: T.day ?? o.trial.day, slot: T.slot }); T.msg = t('trial.moved'); T.ok = true; T.day = null; T.slot = null; } catch (e) { T.msg = String((e && e.message) || e); T.ok = false; }
+    T.busy = false; render();
+  },
+  fabTick: (el) => {
+    const F = S.fab; const fc = S.order.fabricConsult; const cur = F.picked ?? fc.picked ?? []; const id = el.dataset.val;
+    F.picked = cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= FABRIC_PICK_MAX ? cur : [...cur, id]; render();
+  },
+  fabDay: (el) => { S.fab.day = Number(el.dataset.val); S.fab.slot = null; render(); },
+  fabSlot: (el) => { S.fab.slot = el.dataset.val; render(); },
+  fabBook: async () => {
+    const F = S.fab; const o = S.order; const c = cityNow();
+    const base = pickupDays()[0]; const day = F.day || base + 86400000;
+    const hrs = visitHours(c, day); const slots = (c.pickupSlots || []).filter((sl) => slotOpen(day, sl) && slotInHours(sl, hrs));
+    const slot = slots.includes(F.slot) ? F.slot : slots[0];
+    F.busy = true; F.err = ''; render();
+    try { if (F.picked) await call('pickFabrics', { orderId: o.id, ids: F.picked }); await call('bookFabricVisit', { orderId: o.id, day, slot }); F.picked = null; } catch (e) { F.err = String((e && e.message) || e); }
+    F.busy = false; render();
+  },
+  reasPick: (el) => { S.reas.pick = el.dataset.val === 'cancel' ? 'cancel' : S.reas.choices.find((x) => x.tailorUid === el.dataset.val) || null; render(); },
+  reasGo: async () => {
+    const A = S.reas; const o = S.order;
+    A.busy = true; render();
+    try { await call('chooseReassign', { orderId: o.id, choice: A.pick }); go(A.pick === 'cancel' ? '#/orders' : `#/booked/${o.id}`); } catch (e) { A.busy = false; render(); }
+  },
   stitchDesign: () => {
     const d = S.dz;
     if (!d) return;
@@ -863,6 +1046,7 @@ root.addEventListener('input', (e) => {
   if (!path) return;
   let v = el.value;
   if (path === 'chatText') { S.chatText = v; return; }
+  if (path === 'ofx.text') { S.ofx.issue.text = v; const b = root.querySelector('[data-act="ofxIssueSend"]'); if (b) b.disabled = S.ofx.busy || v.trim().length < 10; return; }
   if (path.startsWith('cq.')) {
     const k = path.slice(3);
     if (k === 'budget') { v = v.replace(/\D/g, '').slice(0, 7); if (el.value !== v) el.value = v; }
@@ -884,8 +1068,9 @@ root.addEventListener('input', (e) => {
   if (path === 'needBy') { S.draft.needBy = v || null; saveDraft(); render(); }
 });
 root.addEventListener('change', (e) => {
-  if (e.target.id !== 'cqFile') return;
   const file = e.target.files && e.target.files[0];
+  if (e.target.id === 'ofxFile') { if (file && S.ofx.issue.files.length < 4) { S.ofx.issue.files.push({ file, url: URL.createObjectURL(file) }); render(); } return; }
+  if (e.target.id !== 'cqFile') return;
   if (file && S.cq.files.length < 4) { S.cq.files.push({ file, url: URL.createObjectURL(file) }); render(); }
 });
 root.addEventListener('keydown', (e) => {

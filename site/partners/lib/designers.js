@@ -38,7 +38,7 @@ export function badgeFor(p) {
 export function designerListing(cards, cityId) {
   const rank = { star: 0, verified: 1, new: 2 };
   return (cards || [])
-    .filter((c) => c.kind === 'designer' && c.listed !== false && c.status !== 'rejected' && (!cityId || c.cityId === cityId))
+    .filter((c) => c.kind === 'designer' && c.listed !== false && c.status !== 'rejected') // open to all of India (25 Dec 2026): cityId no longer filters
     .map((c) => ({ ...c, badge: badgeFor(c) }))
     .sort((a, b) => rank[a.badge] - rank[b.badge] || (b.rating || 0) - (a.rating || 0) || (b.orders || 0) - (a.orders || 0));
 }
