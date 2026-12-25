@@ -354,7 +354,8 @@ function designerPage() {
       + field(t('pdesigner.username'), 'username', { prefix: '@', tf: 'username', autocap: false, maxlength: 20, rerender: true, hint: u ? (u.ok ? t('pdesigner.usernameFree') : t(`pproblem.${u.problem}`)) : t('pdesigner.usernameHint') })
       + field(t('pdesigner.brand'), 'label') + field(t('pdesigner.bio'), 'bio', { multiline: true, maxlength: 300, hint: t('pdesigner.bioHint') })
       + field(t('ptailor.phone'), 'phone', { prefix: '+91', tf: 'digits', maxlength: 10, inputmode: 'numeric' })
-      + cityPicker('cityId') + field(t('ptailor.area'), 'area')
+      // Lalit 25 Dec 2026 (app PR 158): designers are open to all of India, so no Studio city to pick, only their own town.
+      + field(t('pdesigner.town'), 'area', { hint: t('pdesigner.townHint') })
       + button(d.geo ? t('ptailor.located') : S.locating ? t('login.locating') : t('ptailor.locate'), 'locate', { kind: 'secondary', small: true, disabled: S.locating })
       + field(t('pdesigner.instagram'), 'instagram', { autocap: false }))
     + card(label(t('pdesigner.portfolio')) + photos('workPhotoUrls', 'work', 6) + small(t('pdesigner.portfolioSub')))

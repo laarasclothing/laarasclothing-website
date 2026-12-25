@@ -112,3 +112,13 @@ a.btile{text-decoration:none}
 .cqpic button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--plum);color:#fff;font-size:15px;line-height:1;cursor:pointer}
 .cqadd{width:76px;height:76px;border:1.5px dashed var(--plum);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--plum);cursor:pointer}
 .jsmall.green{color:#1E7D45;font-weight:700}
+/* order actions: link cards, fabric options (25 Dec 2026) */
+a.linkcard{display:block;text-decoration:none;color:var(--ink)}
+a.linkcard b{display:block}
+.jcard h2{margin:6px 0 4px;font-size:20px}
+.fabopt{font:inherit;width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px;margin:6px 0;cursor:pointer;color:var(--ink)}
+.fabopt.on{border:2px solid var(--plum)}
+.fabopt img,.fabopt .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--line);flex:0 0 auto}
+.fabopt span{flex:1;display:flex;flex-direction:column;gap:2px}
+.fabopt small{color:var(--muted)}
+.fabopt i{font-style:normal;font-weight:700;color:var(--plum)}

@@ -22,6 +22,15 @@ export function designProblems(d, city) {
   return p;
 }
 
+/** Why the admin hid a designer's design (Lalit 25 Dec 2026: admin may hide any design, telling the designer why). */
+export const DESIGN_HIDE_REASONS = ['photos', 'copy', 'wrongInfo', 'fee', 'quality', 'policy', 'other'];
+export function designHideProblem(reason, note) {
+  if (!DESIGN_HIDE_REASONS.includes(reason)) return 'reason';
+  if (reason === 'other' && String(note || '').trim().length < 5) return 'note';
+  if (String(note || '').length > 300) return 'note';
+  return null;
+}
+
 /** The stored design: only known fields, trimmed. */
 export function cleanDesign(d, designer, cityId) {
   return {
@@ -40,7 +49,8 @@ export function cleanDesign(d, designer, cityId) {
 /** Designs a customer sees in a city: listed, from a listed designer, newest first. */
 export function listedDesigns(designs, cityId, listedDesigners = null) {
   return (designs || [])
-    .filter((d) => d.cityId === cityId && d.listed !== false && !d.underReview && (!listedDesigners || listedDesigners.has(d.designerUid))) // under review (28a): new orders pause
+    // Lalit 25 Dec 2026: fashion designers are open to all of India, so every design shows in every Studio city.
+    .filter((d) => d.listed !== false && !d.underReview && !d.adminHidden && (!listedDesigners || listedDesigners.has(d.designerUid))) // under review (28a): new orders pause
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
