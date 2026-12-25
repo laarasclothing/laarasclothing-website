@@ -10,6 +10,7 @@ import { firebaseConfig, REGION } from '/studio/config.js';
 import { findStyle, addOnsFor, priceSelection, studioPrice } from '/partners/lib/catalogue.js';
 import { studioOption } from '/partners/lib/booking.js';
 import { visitHours, slotInHours } from '/partners/lib/safety.js';
+import { pinInfo, addressProblem, locate, words } from '/addr-check.js';
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb);
@@ -105,8 +106,8 @@ async function book(b) {
     try {
       const r = await call('bookOrder', {
         address: b.address, sel: g.sel, option, measureMethod: b.measureMethod, pickupDay: b.pickupDay, pickupSlot: b.pickupSlot,
-        measurementProfileId: null, trialWanted: b.trialWanted, autoMoveOk: true, geo: null,
-        fabric: b.note ? { note: b.note.slice(0, 200) } : null, needBy: b.needBy || null,
+        measurementProfileId: null, trialWanted: b.trialWanted, autoMoveOk: true,
+        geo: b.geo || null, fabric: b.note ? { note: b.note.slice(0, 200) } : null, needBy: b.needBy || null,
       });
       done.push({ id: r.orderId, no: r.no, name: g.name });
     } catch (e) { failed.push({ name: g.name, why: String((e && e.message) || 'error') }); }
@@ -127,5 +128,63 @@ function estimate(lines, express) {
   return { count: garments.length, express: ex };
 }
 const visitOk = (dayMs, slot) => { const c = cityNow() || (window.LAARAS_CITY || null); return !c || slotInHours(slot, visitHours(c, dayMs)); };
-window.LaarasBook = { signedInAs, sendCode, verify, check, book, visitOk, estimate, city: cityNow, ready: () => !!cityNow() };
+// ---- pickup address checks, same as the app (PIN hint, city PIN, location inside the service area) ----
+let geo = null;
+const $ = (id) => document.getElementById(id);
+const escH = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+const cityAny = () => cityNow() || window.LAARAS_CITY || null;
+async function pinShow() {
+  const pin = $('cPin'), hint = $('pinHint'), areas = $('pinAreas'), area = $('cArea');
+  if (!pin) return;
+  const v = pin.value.replace(/\D/g, '').slice(0, 6);
+  if (pin.value !== v) pin.value = v;
+  hint.textContent = ''; hint.classList.remove('bad'); areas.innerHTML = '';
+  if ($('err')) $('err').textContent = '';
+  if (v.length < 6) return;
+  const c = cityAny();
+  if (addressProblem(c, { pincode: v })) { hint.textContent = words('pinOutside', c, { pin: v }); hint.classList.add('bad'); return; }
+  const info = await pinInfo(v);
+  if (pin.value !== v || !info) return;
+  if (info.none) { hint.textContent = words('pinNotFound'); hint.classList.add('bad'); return; }
+  hint.textContent = `${info.district}, ${info.state}`;
+  if (info.areas.length > 1 || (info.areas[0] && info.areas[0] !== area.value)) {
+    areas.innerHTML = `<span>${escH(words('pickArea'))}</span>${info.areas.map((a) => `<button type="button" data-area="${escH(a)}" class="${a === area.value ? 'on' : ''}">${escH(a)}</button>`).join('')}`;
+  }
+}
+function locShow(msg, bad) {
+  const m = $('locMsg');
+  if (!m) return;
+  m.textContent = msg || ''; m.classList.toggle('bad', !!bad);
+  $('locRm').hidden = !geo;
+  $('locBtn').querySelector('span').textContent = words('useLoc');
+  $('locRm').textContent = words('locRemove');
+}
+function wireAddress() {
+  if (!$('cPin')) return;
+  $('cPin').addEventListener('input', pinShow);
+  $('pinAreas').addEventListener('click', (e) => { const b = e.target.closest('[data-area]'); if (b) { $('cArea').value = b.dataset.area; pinShow(); } });
+  $('locBtn').addEventListener('click', async () => {
+    locShow(words('locBusy'));
+    if ($('err')) $('err').textContent = '';
+    try {
+      geo = await locate();
+      const c = cityAny();
+      const bad = addressProblem(c, { geo }) === 'geoOutside';
+      locShow(bad ? words('geoOutside', c) : words('locOk'), bad);
+    } catch (e) { geo = null; locShow(words('locNo'), true); }
+  });
+  $('locRm').addEventListener('click', () => { geo = null; locShow(''); });
+  window.addEventListener('laaras:city', () => { pinShow(); if (geo) $('locBtn').click(); });
+  locShow('');
+  pinShow();
+}
+wireAddress();
+/** A message when this pickup address can't be served in the chosen city, else ''. */
+function addrCheck(pincode) {
+  const c = cityAny();
+  const p = addressProblem(c, { pincode, geo });
+  return p ? words(p, c, { pin: pincode }) : '';
+}
+
+window.LaarasBook = { signedInAs, sendCode, verify, check, book, visitOk, estimate, addrCheck, geo: () => geo, city: cityNow, ready: () => !!cityNow() };
 window.dispatchEvent(new Event('laaras:book-ready'));

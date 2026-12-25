@@ -20,6 +20,7 @@ import { addressProblems, advanceFor } from '../partners/lib/customer.js';
 import { slotLabel } from '../partners/lib/city.js';
 import { visitHours, slotInHours } from '../partners/lib/safety.js';
 import { COLOURS } from '../partners/lib/colours.js';
+import { pinInfo, addressProblem, locate, words } from '../addr-check.js';
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb);
@@ -208,7 +209,8 @@ function bookState(c) {
   const slots = (c.pickupSlots || []).filter((s) => slotOpen(day, s) && (method !== 'fitExpert' || slotInHours(s, hrs)));
   const slot = slots.includes(B.slot) ? B.slot : slots[0] || null;
   const addrBad = addressProblems(B.addr);
-  const missing = [...addrBad.map((k) => t(`book.miss.${k}`)), ...(!slot ? [t('book.miss.slot')] : [])];
+  const where = addrBad.includes('pincode') ? null : addressProblem(c, { pincode: B.addr.pincode, geo: S.draft.geo });
+  const missing = [...addrBad.map((k) => t(`book.miss.${k}`)), ...(!slot ? [t('book.miss.slot')] : []), ...(where ? [words(where, c, { pin: B.addr.pincode })] : [])];
   return { days, day, method, slots, slot, addrBad, missing };
 }
 function bookPage() {
@@ -235,7 +237,9 @@ function bookPage() {
       ${st.slots.length ? '' : small(t('book.noSlots'))}`)}
     ${card(`${label(t('book.addressTitle'))}
       ${f('name', t('book.addrName'), { max: 60, err: t('book.errName'), ac: 'name' })}${f('line1', t('book.addrLine1'), { max: 120, err: t('book.errLine1'), ac: 'street-address' })}
-      ${f('landmark', t('book.addrLandmark'))}${f('area', t('book.addrArea'), { max: 60 })}${f('pincode', t('book.addrPin'), { inputmode: 'numeric', max: 6, err: t('book.errPin'), ac: 'postal-code' })}
+      ${f('landmark', t('book.addrLandmark'))}${f('area', t('book.addrArea'), { max: 60 })}${f('pincode', t('book.addrPin'), { inputmode: 'numeric', max: 6, err: t('book.errPin'), ac: 'postal-code' })}<div id="bkPin"></div>
+      <div class="jrow">${button(words('useLoc'), 'useLoc', { kind: 'secondary', small: true })}${S.draft.geo ? button(words('locRemove'), 'locRemove', { kind: 'secondary', small: true }) : ''}</div>
+      ${B.locMsg ? (B.locBad ? red(B.locMsg) : small(B.locMsg)) : ''}
       ${small(t('book.addrSaved'))}${small(t('waupd.bookLine'))}`)}
     ${card(`${label(t('book.bill'))}${row(styleName(style), rs(opt.price))}${row(t('review.pickupDelivery'), rs(c.fees.pickupDelivery))}
       ${!isAlteration ? check(B.trial, 'trial', t('book.trial'), t('book.trialSub')) : ''}
@@ -302,6 +306,22 @@ const goHome = () => { setTimeout(() => { if (['design', 'tailors', 'book'].incl
 const backLink = (href) => `<a class="back" href="${href}">‹ ${esc(t('common.back', { defaultValue: 'Back' }))}</a>`;
 
 const PAGES = { styles: stylesPage, design: designPage, tailors: tailorsPage, book: bookPage, booked: bookedPage, orders: ordersPage, order: orderPage };
+/** PIN hint under the pincode box (same as the app): city check, district/state, post-office areas to tap. */
+async function pinHint() {
+  const box = document.getElementById('bkPin');
+  if (!box) return;
+  const v = String(S.book.addr.pincode || '');
+  box.innerHTML = '';
+  if (v.length !== 6) return;
+  const c = cityNow();
+  if (addressProblem(c, { pincode: v })) { box.innerHTML = red(words('pinOutside', c, { pin: v })); return; }
+  const info = await pinInfo(v);
+  if (String(S.book.addr.pincode) !== v || !info || !document.getElementById('bkPin')) return;
+  if (info.none) { box.innerHTML = red(words('pinNotFound')); return; }
+  const a = S.book.addr.area;
+  box.innerHTML = small(`${info.district}, ${info.state}`) + (info.areas.length > 1 || (info.areas[0] && info.areas[0] !== a)
+    ? `${small(words('pickArea'))}<div class="jchips">${info.areas.map((x) => chip(a === x, 'area', x, x)).join('')}</div>` : '');
+}
 function render() {
   const a = document.activeElement;
   const key = a && a.getAttribute && (a.getAttribute('data-bind') || a.id);
@@ -312,6 +332,7 @@ function render() {
     const el = root.querySelector(`[data-bind="${key}"]`) || document.getElementById(key);
     if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) { try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* date inputs */ } } }
   }
+  if (S.route.page === 'book') pinHint();
 }
 window.addEventListener('laaras:lang', () => render());
 window.addEventListener('laaras:city', () => { S.match = null; if (['tailors', 'book'].includes(S.route.page)) location.hash = '#/design'; render(); });
@@ -397,6 +418,17 @@ const ACT = {
   day: (el) => { S.book.day = Number(el.dataset.val); S.book.slot = null; render(); },
   slot: (el) => { S.book.slot = el.dataset.val; render(); },
   trial: () => { if (S.book.trial) S.book.askSkip = true; else S.book.trial = true; render(); },
+  useLoc: async () => {
+    S.book.locMsg = words('locBusy'); S.book.locBad = false; render();
+    try {
+      S.draft.geo = await locate(); saveDraft();
+      const bad = addressProblem(cityNow(), { geo: S.draft.geo }) === 'geoOutside';
+      S.book.locMsg = bad ? words('geoOutside', cityNow()) : words('locOk'); S.book.locBad = bad;
+    } catch (e) { S.book.locMsg = words('locNo'); S.book.locBad = true; }
+    render();
+  },
+  locRemove: () => { S.draft.geo = null; saveDraft(); S.book.locMsg = ''; render(); },
+  area: (el) => { S.book.addr.area = el.dataset.val; render(); },
   keepTrial: () => { S.book.askSkip = false; S.book.trial = true; render(); },
   skipTrial: () => { S.book.askSkip = false; S.book.trial = false; render(); },
   autoMove: () => { S.book.autoMove = !S.book.autoMove; render(); },
@@ -478,7 +510,7 @@ root.addEventListener('input', (e) => {
   if (path.startsWith('addr.')) {
     const k = path.slice(5);
     if (k === 'pincode') { v = v.replace(/\D/g, '').slice(0, 6); if (el.value !== v) el.value = v; }
-    S.book.addr[k] = v; return;
+    S.book.addr[k] = v; if (k === 'pincode') pinHint(); return;
   }
   if (path === 'fabric.note') { S.draft.fabric = { ...(S.draft.fabric || {}), note: v }; saveDraft(); return; }
   if (path === 'fabric.lengthM') { const n = parseFloat(v.replace(/[^0-9.]/g, '')); S.draft.fabric = { ...(S.draft.fabric || {}), lengthM: Number.isFinite(n) && n > 0 && n < 50 ? n : null }; saveDraft(); return; }
