@@ -16,7 +16,7 @@ import {
 } from '../partners/lib/catalogue.js';
 import { studioOption, lateForNeedBy } from '../partners/lib/booking.js';
 import { customerTotal } from '../partners/lib/pricing.js';
-import { addressProblems, advanceFor } from '../partners/lib/customer.js';
+import { addressProblems, advanceFor, chatOpen } from '../partners/lib/customer.js';
 import { slotLabel } from '../partners/lib/city.js';
 import { visitHours, slotInHours } from '../partners/lib/safety.js';
 import { COLOURS } from '../partners/lib/colours.js';
@@ -69,7 +69,8 @@ const S = {
   profiles: [], profileLoaded: false,
   otp: { phone: '', sent: null, code: '', msg: '', busy: false },
   orders: null, order: null, code: null,
-  me: null, req: null, meas: null, // signed-in customer's profile, pending change request, measurement profiles
+  me: null, req: null, meas: null, msgs: null, chatText: '', chatBusy: false,
+  rate: { tailor: 0, fit: null, rider: 0, comment: '', busy: false, done: false, err: '' }, // signed-in customer's profile, pending change request, measurement profiles
   acct: { edit: false, form: null, problems: [], err: '', busy: false, askDelete: false, reason: '' },
 };
 function loadDraft() { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null') || {}; } catch (e) { return {}; } }
@@ -101,7 +102,7 @@ function steps(current) {
 const myName = () => (S.me && S.me.name) || '';
 function custTabs() {
   const pg = S.route.page;
-  const on = { styles: 'book', design: 'book', tailors: 'book', book: 'book', booked: 'orders', orders: 'orders', order: 'orders', measures: 'measures', account: 'account' }[pg];
+  const on = { styles: 'book', design: 'book', tailors: 'book', book: 'book', booked: 'orders', orders: 'orders', order: 'orders', chat: 'orders', rate: 'orders', measures: 'measures', account: 'account' }[pg];
   const tab = (key, href, text) => `<a class="ctab${on === key ? ' on' : ''}" href="${href}">${esc(text)}</a>`;
   return `<nav class="ctabs" aria-label="${esc(L('My Laara’s', 'मेरा लारा’ज़'))}">${tab('book', '#/', L('Book', 'बुक करें'))}${tab('orders', '#/orders', t('tab.orders'))}${tab('measures', '#/measures', t('tab.measures'))}${tab('account', '#/account', t('tab.profile'))}</nav>`;
 }
@@ -376,14 +377,44 @@ function orderPage() {
     ${S.code ? card(`${label(t('booked.code'))}<div class="code">${esc(String(S.code).split('').join(' '))}</div>${small(t('order.codeHelp'))}`) : ''}
     ${card(`${row(t('order.pickupAt', { slot: o.pickupSlot ? slotLabel(o.pickupSlot) : '' }), fmtDate(o.pickupDay || o.createdAt))}${row(L('Ready by', 'तैयार होगा'), fmtDate(o.readyDate))}
       ${(o.lines || []).filter((l) => l.amount).map((l) => row(t(`tl.line.${l.key}`, { defaultValue: l.key }), rs(l.amount))).join('')}<div class="brow total"><span>${esc(t('order.total'))}</span><b>${rs(o.total)}</b></div>${small(t('order.payOnDelivery'))}`)}
+    ${(o.status === 'delivered' && !o.rated) || (!o.isStudio && chatOpen(o)) ? `<div class="jrow">${o.status === 'delivered' && !o.rated ? `<a class="btn btn-ghost jbtn" href="#/rate/${esc(o.id)}">${esc(t('myorders.rate', { defaultValue: t('rate.title') }))}</a>` : ''}${!o.isStudio && chatOpen(o) ? `<a class="btn btn-plum jbtn" href="#/chat/${esc(o.id)}">${esc(t('order.chatWith', { defaultValue: t('chat.open') }))}</a>` : ''}</div>` : ''}
     ${card(`${small(L('Need help with this order? WhatsApp us with your order number.', 'इस ऑर्डर में मदद चाहिए? ऑर्डर नंबर के साथ WhatsApp करें।'))}<a class="btn btn-wa jbtn small" href="${WA}?text=${encodeURIComponent(`Hi Laara's, about order ${o.no}`)}">WhatsApp</a>`)}
     ${appSoon()}`;
+}
+// Screen 35 · chat with the tailor (only partner-tailor orders, until 7 days after delivery). Messages go through sendMessage.
+function chatPage() {
+  if (!S.user) return ordersPage();
+  const o = S.order;
+  if (!o) return p(t('common.loading'));
+  const open = !o.isStudio && chatOpen(o);
+  const msgs = S.msgs || [];
+  return `${backLink(`#/order/${esc(o.id)}`)}<h1>${esc(t('chat.title', { name: o.tailorName || '' }))}</h1>${small(`#${o.no}`)}
+    ${card(small(`🛡 ${t('chat.note')}`), 'gold')}
+    <div class="chat">${msgs.length ? msgs.map((m) => `<div class="bub ${m.from === 'customer' ? 'me' : 'them'}">${esc(m.text)}</div>`).join('') : small(L('No messages yet. Say hello to your tailor.', 'अभी कोई मैसेज नहीं। अपने दर्ज़ी को नमस्ते कहें।'), 'center')}</div>
+    ${open ? `<div class="chatbar"><input id="chatText" data-bind="chatText" maxlength="500" placeholder="${esc(t('chat.placeholder'))}" value="${esc(S.chatText)}">${button(t('chat.send'), 'chatSend', { disabled: S.chatBusy })}</div>` : p(t('chat.closed'))}`;
+}
+// Screen 40 · rate & review: tailor stars, fit, rider stars, comment. "Didn't fit" raises a free-alteration complaint (server).
+function ratePage() {
+  if (!S.user) return ordersPage();
+  const o = S.order;
+  if (!o) return p(t('common.loading'));
+  const R = S.rate;
+  if (R.done || o.rated) return `<h1>${esc(t('rate.thanks'))}</h1>${R.fit === 'poor' ? card(p(t('rate.complaintSent')), 'gold') : ''}<a class="btn btn-plum jbtn" href="#/orders">${esc(t('common.done', { defaultValue: 'Done' }))}</a>`;
+  const stars = (k) => `<div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star${n <= R[k] ? ' on' : ''}" data-act="star" data-val="${k}:${n}" aria-label="${n}">★</button>`).join('')}</div>`;
+  return `${backLink(`#/order/${esc(o.id)}`)}<h1>${esc(t('rate.title'))}</h1>${small(`#${o.no} · ${o.styleName || ''}`)}
+    ${card(`${label(t('rate.tailor'))}${stars('tailor')}
+      ${label(t('rate.fit'))}<div class="jchips">${['perfect', 'small', 'poor'].map((f) => chip(R.fit === f, 'fit', f, t(`rate.fitOpt.${f}`))).join('')}</div>
+      ${R.fit && R.fit !== 'perfect' ? small(t('rate.freeAlteration')) : ''}
+      ${label(t('rate.rider'))}${stars('rider')}
+      <label class="jfield"><span class="jflabel">${esc(t('rate.comment'))}</span><textarea data-bind="rate.comment" rows="3" maxlength="500">${esc(R.comment)}</textarea></label>`)}
+    ${R.err ? red(R.err) : ''}${!R.tailor || !R.fit ? small(t('why.rate', { defaultValue: '' })) : ''}
+    ${button(t('rate.submit'), 'rateSend', { disabled: R.busy || !R.tailor || !R.fit })}`;
 }
 const appSoon = () => small(L("Laara's app is launching soon. Your orders will be there too, with the same mobile number.", 'लारा\'ज़ ऐप जल्द आ रहा है। उसी मोबाइल नंबर से आपके ऑर्डर वहाँ भी दिखेंगे।'), 'center');
 const goHome = () => { setTimeout(() => { if (['design', 'tailors', 'book'].includes(S.route.page)) location.hash = '#/'; }, 0); return ''; };
 const backLink = (href) => `<a class="back" href="${href}">‹ ${esc(t('common.back', { defaultValue: 'Back' }))}</a>`;
 
-const PAGES = { styles: stylesPage, design: designPage, tailors: tailorsPage, book: bookPage, booked: bookedPage, orders: ordersPage, order: orderPage, measures: measuresPage, account: accountPage };
+const PAGES = { styles: stylesPage, design: designPage, tailors: tailorsPage, book: bookPage, booked: bookedPage, orders: ordersPage, order: orderPage, measures: measuresPage, account: accountPage, chat: chatPage, rate: ratePage };
 /** PIN hint under the pincode box (same as the app): city check, district/state, post-office areas to tap. */
 async function pinHint() {
   const box = document.getElementById('bkPin');
@@ -420,11 +451,13 @@ let unsub = [];
 const stopSubs = () => { unsub.forEach((f) => { try { f(); } catch (e) { /* gone */ } }); unsub = []; };
 function onRoute() {
   const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
-  const page = { '': 'styles', design: 'design', tailors: 'tailors', book: 'book', booked: 'booked', orders: 'orders', order: 'order', measures: 'measures', account: 'account' }[parts[0]] || 'styles';
+  const page = { '': 'styles', design: 'design', tailors: 'tailors', book: 'book', booked: 'booked', orders: 'orders', order: 'order', measures: 'measures', account: 'account', chat: 'chat', rate: 'rate' }[parts[0]] || 'styles';
   S.route = { page, id: parts[1] || null };
   stopSubs(); S.order = null; S.code = null;
   if (page === 'tailors') loadTailors();
-  if ((page === 'booked' || page === 'order') && S.user && S.route.id) watchOrder(S.route.id);
+  if (['booked', 'order', 'chat', 'rate'].includes(page) && S.user && S.route.id) watchOrder(S.route.id);
+  if (page === 'chat' && S.user && S.route.id) { S.msgs = null; unsub.push(onSnapshot(query(collection(db, 'orders', S.route.id, 'messages'), orderBy('at', 'asc'), limit(200)), (q) => { S.msgs = q.docs.map((d) => ({ id: d.id, ...d.data() })); render(); const c = document.querySelector('.chat'); if (c) c.scrollTop = c.scrollHeight; }, () => { S.msgs = []; render(); })); }
+  if (page === 'rate') S.rate = { tailor: 0, fit: null, rider: 0, comment: '', busy: false, done: false, err: '' };
   if (page === 'orders' && S.user) watchOrders();
   if (page === 'book' && S.user) loadForBooking();
   if (page === 'measures' && S.user) loadMeasures();
@@ -534,6 +567,21 @@ const ACT = {
   smsOtp: () => sendOtp(true),
   changePhone: () => { S.otp.sent = null; S.otp.code = ''; S.otp.msg = ''; render(); },
   verifyOtp: () => verifyOtp(),
+  star: (el) => { const [k, n] = el.dataset.val.split(':'); S.rate[k] = Number(n); render(); },
+  fit: (el) => { S.rate.fit = el.dataset.val; render(); },
+  rateSend: async () => {
+    const R = S.rate;
+    R.busy = true; R.err = ''; render();
+    try { await call('rateOrder', { orderId: S.route.id, tailor: R.tailor, fit: R.fit, rider: R.rider, comment: R.comment.trim(), photos: [], showPhotos: false }); R.done = true; } catch (e) { R.err = L('Could not send. Please try again.', 'भेजा नहीं जा सका। फिर कोशिश करें।'); }
+    R.busy = false; render();
+  },
+  chatSend: async () => {
+    const text = S.chatText.trim();
+    if (!text || S.chatBusy) return;
+    S.chatBusy = true; render();
+    try { await call('sendMessage', { orderId: S.route.id, text }); S.chatText = ''; } catch (e) { /* keep text */ }
+    S.chatBusy = false; render();
+  },
   editOn: () => { S.acct = { ...S.acct, edit: true, form: currentValues('customer', S.me || {}), problems: [], err: '' }; render(); },
   editOff: () => { S.acct.edit = false; render(); },
   sendReq: async () => {
@@ -628,6 +676,8 @@ root.addEventListener('input', (e) => {
   const path = el.getAttribute('data-bind');
   if (!path) return;
   let v = el.value;
+  if (path === 'chatText') { S.chatText = v; return; }
+  if (path === 'rate.comment') { S.rate.comment = v; return; }
   if (path.startsWith('acct.')) {
     const k = path.slice(5);
     if (k === 'reason') S.acct.reason = v; else if (S.acct.form) S.acct.form[k] = v;
@@ -646,6 +696,7 @@ root.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'otpPhone') { e.preventDefault(); sendOtp(false); }
   if (e.target.id === 'otpCode') { e.preventDefault(); verifyOtp(); }
+  if (e.target.id === 'chatText') { e.preventDefault(); ACT.chatSend(); }
 });
 
 // ---------- start ----------
