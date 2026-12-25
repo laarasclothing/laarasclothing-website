@@ -90,28 +90,48 @@ function check(lines, express) {
   return problems;
 }
 
+// Duplicate-order guard (app PR 162): one bookKey per garment for this booking. A retry or double tap of the same
+// booking reuses the keys (the server returns the first order again); a successful booking clears them.
+const KEYS = 'laaraBookKeys';
+const newKey = () => `s${(crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^a-zA-Z0-9]/g, '').slice(0, 30)}`;
+function keysFor(sig, n) {
+  let k = null;
+  try { k = JSON.parse(sessionStorage.getItem(KEYS) || 'null'); } catch (e) { k = null; }
+  if (!k || k.sig !== sig || !Array.isArray(k.keys) || k.keys.length !== n) k = { sig, keys: Array.from({ length: n }, newKey) };
+  try { sessionStorage.setItem(KEYS, JSON.stringify(k)); } catch (e) { /* private mode */ }
+  return k.keys;
+}
+const clearKeys = () => { try { sessionStorage.removeItem(KEYS); } catch (e) { /* ignore */ } };
+let booking = null; // the booking still being sent, so a second tap waits for it instead of sending again
+
 /** Books every garment with Laara's Studio. Returns [{id, name}] and the lines that failed. */
-async function book(b) {
+function book(b) {
+  if (!booking) booking = bookNow(b).finally(() => { booking = null; });
+  return booking;
+}
+async function bookNow(b) {
   const c = cityNow() || (await loadCities(), cityNow());
   if (!c) throw new Error('city');
   if (b.measureMethod === 'fitExpert' && !slotInHours(b.pickupSlot, visitHours(c, b.pickupDay))) throw new Error('visitHours');
   const u = auth.currentUser;
   await setDoc(doc(db, 'users', u.uid), { name: b.address.name, address: b.address.line1, landmark: '', area: b.address.area || '', pincode: b.address.pincode, cityId: c.id, language: b.lang === 'en' ? 'en' : 'hi', ...(b.waOptIn != null ? { waOptIn: !!b.waOptIn } : {}) }, { merge: true }).catch(() => {});
   const { garments } = selections(b.lines, b.express);
+  const keys = keysFor(JSON.stringify([garments.map((g) => g.sel), b.address, b.pickupDay, b.pickupSlot, b.measureMethod]), garments.length);
   const done = [];
   const failed = [];
-  for (const g of garments) {
+  for (const [i, g] of garments.entries()) {
     const option = studioOption(g.sel, c);
     if (!option || !priceSelection(g.sel, c)) { failed.push({ name: g.name, why: 'studio' }); continue; }
     try {
       const r = await call('bookOrder', {
         address: b.address, sel: g.sel, option, measureMethod: b.measureMethod, pickupDay: b.pickupDay, pickupSlot: b.pickupSlot,
         measurementProfileId: null, trialWanted: b.trialWanted, autoMoveOk: true,
-        geo: b.geo || null, fabric: b.note ? { note: b.note.slice(0, 200) } : null, needBy: b.needBy || null,
+        geo: b.geo || null, fabric: b.note ? { note: b.note.slice(0, 200) } : null, needBy: b.needBy || null, bookKey: keys[i],
       });
       done.push({ id: r.orderId, no: r.no, name: g.name });
     } catch (e) { failed.push({ name: g.name, why: String((e && e.message) || 'error') }); }
   }
+  if (!failed.length) clearKeys();
   return { done, failed };
 }
 
