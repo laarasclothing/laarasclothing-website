@@ -7,6 +7,7 @@
 import {
   initializeApp, getAuth, RecaptchaVerifier, signInWithPhoneNumber, signInWithCustomToken, signInAnonymously, onAuthStateChanged, signOut,
   getFunctions, httpsCallable, getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, orderBy, limit, onSnapshot,
+  getStorage, sref, uploadBytes, getDownloadURL,
 } from './fb.js';
 import { firebaseConfig, REGION } from '../studio/config.js';
 import { STRINGS } from './strings.js';
@@ -16,7 +17,11 @@ import {
 } from '../partners/lib/catalogue.js';
 import { studioOption, lateForNeedBy } from '../partners/lib/booking.js';
 import { customerTotal } from '../partners/lib/pricing.js';
-import { addressProblems, advanceFor, chatOpen } from '../partners/lib/customer.js';
+import { addressProblems, advanceFor, chatOpen, customQuoteProblems, canPayNow, payNowAmount, advanceUnpaid } from '../partners/lib/customer.js';
+import { listedDesigns, designFromPrice, canStitchDesign } from '../partners/lib/collections.js';
+import { quoteOptions, canEditQuote } from '../partners/lib/quotes.js';
+import { EVENT_BUFFER_DAYS } from '../partners/lib/designers.js';
+import { cleanIdeaFields, eventCheck, IDEA_OCCASIONS, IDEA_LEVELS, HANDWORK } from '../partners/lib/customIdeas.js';
 import { slotLabel } from '../partners/lib/city.js';
 import { visitHours, slotInHours } from '../partners/lib/safety.js';
 import { COLOURS } from '../partners/lib/colours.js';
@@ -28,6 +33,7 @@ const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb);
 const fns = getFunctions(fb, REGION);
 const db = getFirestore(fb);
+const storage = getStorage(fb);
 const call = async (name, data = {}) => (await httpsCallable(fns, name)(data)).data;
 const STATIC_CITIES = window.LAARAS_CITIES || {};
 const root = document.getElementById('app');
@@ -72,7 +78,9 @@ const S = {
   me: null, req: null, meas: null, msgs: null, chatText: '', chatBusy: false,
   rate: { tailor: 0, fit: null, rider: 0, comment: '', busy: false, done: false, err: '' }, // signed-in customer's profile, pending change request, measurement profiles
   acct: { edit: false, form: null, problems: [], err: '', busy: false, askDelete: false, reason: '' },
+  designs: null, dz: undefined, cq: freshCq(), myQuotes: null, quote: undefined, qPick: null, payBusy: false, payMsg: '',
 };
+function freshCq() { return { garment: 'lehenga', occasion: null, level: null, handwork: [], description: '', budget: '', event: '', files: [], tried: false, busy: false, err: '', sent: null }; }
 function loadDraft() { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null') || {}; } catch (e) { return {}; } }
 const saveDraft = () => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(S.draft)); } catch (e) { /* private mode */ } };
 function cityNow() {
@@ -102,7 +110,7 @@ function steps(current) {
 const myName = () => (S.me && S.me.name) || '';
 function custTabs() {
   const pg = S.route.page;
-  const on = { styles: 'book', design: 'book', tailors: 'book', book: 'book', booked: 'orders', orders: 'orders', order: 'orders', chat: 'orders', rate: 'orders', measures: 'measures', account: 'account' }[pg];
+  const on = { styles: 'book', design: 'book', tailors: 'book', book: 'book', booked: 'orders', orders: 'orders', order: 'orders', chat: 'orders', rate: 'orders', measures: 'measures', account: 'account', designs: 'book', dz: 'book', custom: 'book', quote: 'book' }[pg];
   const tab = (key, href, text) => `<a class="ctab${on === key ? ' on' : ''}" href="${href}">${esc(text)}</a>`;
   return `<nav class="ctabs" aria-label="${esc(L('My Laara’s', 'मेरा लारा’ज़'))}">${tab('book', '#/', L('Book', 'बुक करें'))}${tab('orders', '#/orders', t('tab.orders'))}${tab('measures', '#/measures', t('tab.measures'))}${tab('account', '#/account', t('tab.profile'))}</nav>`;
 }
@@ -133,7 +141,8 @@ function stylesPage() {
     ${list.length ? '' : small(t('occ.none'))}
     <div class="bgrid">${list.map((it) => `<button type="button" class="btile" data-act="choose" data-val="${esc(it.id)}">${pic(it.id, styleName(it))}<b>${esc(styleName(it))}</b><span>${esc(t('stitch.fromPrice', { price: rs(c ? studioPrice(it, c) ?? it.price : it.price) }))}</span></button>`).join('')}</div>
     ${small(t('studio.samplePics', { defaultValue: '' }))}${small(t('stitch.priceNote'))}
-    ${card(`<b>${esc(t('stitch.ownDesign'))}</b>${small(t('s71.sendPhotoSub'))}<a class="btn btn-wa jbtn small" href="${WA}?text=${encodeURIComponent("Hi Laara's, I want a quote for my own design (photo attached)")}">${esc(t('s71.sendPhoto'))}</a>`, 'gold')}`;
+    <div class="twocards">${card(`<b>${esc(t('designs.title'))}</b>${small(t('designs.banner'))}<a class="btn btn-plum jbtn small" href="#/designs">${esc(t('designs.open'))}</a>`, 'gold')}
+    ${card(`<b>${esc(t('stitch.ownDesign'))}</b>${small(t('custom.body', { pct: c ? c.advancePct : 10, min: c ? c.advanceMin || 0 : 1000, hours: (c && c.quoteReplyHours) || 2 }))}<a class="btn btn-plum jbtn small" href="#/custom">${esc(t('custom.send'))}</a>`, 'gold')}</div>`;
 }
 
 function selBill(c) {
@@ -154,7 +163,9 @@ function designPage() {
   if (!style || !c) return goHome();
   const bill = selBill(c);
   const isAlteration = style.group === 'alteration';
-  const full = bill ? customerTotal({ orderValue: bill.total, fees: c.fees }) : null;
+  const design = sel.designId ? S.draft.design : null; // designer collection (app 11 Dec 2026)
+  const designFee = design ? design.fee * ((bill && bill.qty) || 1) : 0;
+  const full = bill ? customerTotal({ orderValue: bill.total, fees: c.fees, designFee }) : null;
   const pickers = designPickers(style).map((pk) => `${label(t(`stitch.${pk.kind}`))}<div class="drow">${pk.options.map((d) => {
     const on = (sel.designs || {})[pk.kind] === d.id;
     const pid = designPicId(style, d.id);
@@ -167,9 +178,10 @@ function designPage() {
     ${check(!!sel.express, 'express', t('stitch.express'), t('stitch.expressSub', { pct: c.expressPct, min: rs(c.expressMin) }))}`) : '';
   const fabric = !isAlteration ? card(`<label class="jfield"><span class="jflabel">${esc(t('stitch.fabricLabel'))}</span><input data-bind="fabric.note" maxlength="120" placeholder="${esc(t('stitch.fabricPlaceholder'))}" value="${esc((S.draft.fabric || {}).note || '')}"></label>
     <label class="jfield"><span class="jflabel">${esc(t('stitch.fabricLength'))}</span><input data-bind="fabric.lengthM" inputmode="decimal" value="${esc((S.draft.fabric || {}).lengthM || '')}">${small(t('stitch.fabricLengthHint'))}</label>`) : '';
-  const lines = bill ? [...bill.lines.map((l) => row(lineLabel(l, style), rs(l.amount))), row(t('review.pickupDelivery'), rs(c.fees.pickupDelivery))].join('') : '';
-  return `${backLink('#/')}${steps(1)}
-    <div class="dhead">${pic(style.id, styleName(style))}<div><h1>${esc(styleName(style))}</h1><p class="price">${esc(t('stitch.fromPrice', { price: rs(studioPrice(style, c) ?? style.price) }))}</p>${small(isAlteration ? t('stitch.alterNote') : t('stitch.fabricNote'))}</div></div>
+  const lines = bill ? [...bill.lines.map((l) => row(lineLabel(l, style), rs(l.amount))), ...(design ? [row(t('designs.feeLine', { name: design.designerName }), rs(designFee))] : []), row(t('review.pickupDelivery'), rs(c.fees.pickupDelivery))].join('') : '';
+  return `${backLink(design ? `#/dz/${esc(design.id)}` : '#/')}${steps(1)}
+    ${design ? `<div class="dhead">${designPhoto(design)}<div><h1>${esc(design.title)}</h1>${small(`${t('designs.by', { name: design.designerName })} · ${styleName(style)}`)}<p class="price">${esc(t('stitch.fromPrice', { price: rs(style.price + (design.fee || 0)) }))}</p>${small(t('designs.who'))}</div></div>`
+    : `<div class="dhead">${pic(style.id, styleName(style))}<div><h1>${esc(styleName(style))}</h1><p class="price">${esc(t('stitch.fromPrice', { price: rs(studioPrice(style, c) ?? style.price) }))}</p>${small(isAlteration ? t('stitch.alterNote') : t('stitch.fabricNote'))}</div></div>`}
     ${pickers}${colours}${extras}${fabric}
     <div class="pbar"><details class="jcard pdet"><summary><span>${esc(t('pbar.total'))} <small>${esc(t('pbar.details'))} ▾</small></span><b>${full ? rs(full.total) : '—'}</b></summary>${lines}${small(t('pbar.tailorNote'))}</details>
     ${button(t('stitch.seeTailors'), 'toTailors', { disabled: !bill })}</div>`;
@@ -193,14 +205,15 @@ function tailorsPage() {
   const style = S.draft.sel && findStyle(S.draft.sel.styleId);
   if (!style || !c) return goHome();
   if (!S.match) return `${backLink('#/design')}${steps(2)}${p(t('tl.finding'))}`;
-  const m = S.match;
+  const design = S.draft.sel.designId ? S.draft.design : null;
+  const m = design ? { ...S.match, instant: S.match.instant.filter(canStitchDesign), checking: S.match.checking.filter(canStitchDesign) } : S.match;
   const sorted = (l) => (SORTS[S.sort] ? [...l].sort(SORTS[S.sort]) : l);
   const none = !m.instant.length && !m.checking.length;
   return `${backLink('#/design')}${steps(2)}
     <div class="strip"><b>${esc(styleName(style))}</b><a href="#/design" class="linkbtn">${esc(t('tl.change'))}</a></div>
     <label class="jfield"><span class="jflabel">${esc(t('needby.title'))}</span><input type="date" data-bind="needBy" value="${esc(S.draft.needBy || '')}" min="${new Date().toISOString().slice(0, 10)}"></label>
     <div class="jchips">${Object.keys(SORTS).map((k) => chip(S.sort === k, 'sort', k, t(`tl.sort.${k}`))).join('')}</div>
-    ${none ? small(`ⓘ ${t('tl.none')}`) : ''}
+    ${design ? card(small(t('designs.whoTailors', { fee: rs(design.fee) })), 'gold') : ''}${none ? small(`ⓘ ${t('tl.none')}`) : ''}
     ${m.instant.length ? label(t('tl.instant')) : ''}${sorted(m.instant).map((o, i) => tailorCard(o, i === 0, c)).join('')}
     ${m.studio ? tailorCard(m.studio, !m.instant.length, c) : ''}
     ${m.checking.length ? label(t('tl.checking')) : ''}${sorted(m.checking).map((o) => tailorCard(o, false, c)).join('')}
@@ -244,7 +257,10 @@ function bookPage() {
   const B = S.book;
   const st = bookState(c);
   const isAlteration = style.group === 'alteration';
-  const bill = customerTotal({ orderValue: opt.price, fees: c.fees });
+  const design = S.draft.sel.designId ? S.draft.design : null;
+  const designFee = design ? design.fee * (S.draft.sel.qty || 1) : 0;
+  const bill = customerTotal({ orderValue: opt.price, fees: c.fees, designFee });
+  const adv = design ? advanceFor(bill.total, c.advancePct, c.advanceMin) : 0;
   const f = (k, lbl, o = {}) => `<label class="jfield"><span class="jflabel">${esc(lbl)}</span><input data-bind="addr.${k}" value="${esc(B.addr[k] || '')}" ${o.inputmode ? `inputmode="${o.inputmode}"` : ''} maxlength="${o.max || 80}" ${o.ac ? `autocomplete="${o.ac}"` : ''}>${B.tried && o.err && st.addrBad.includes(k) ? red(o.err) : ''}</label>`;
   return `${head}
     ${card(`${label(t('book.measureTitle'))}
@@ -262,13 +278,15 @@ function bookPage() {
       <div class="jrow">${button(words('useLoc'), 'useLoc', { kind: 'secondary', small: true })}${S.draft.geo ? button(words('locRemove'), 'locRemove', { kind: 'secondary', small: true }) : ''}</div>
       ${B.locMsg ? (B.locBad ? red(B.locMsg) : small(B.locMsg)) : ''}
       ${small(t('book.addrSaved'))}${small(t('waupd.bookLine'))}`)}
-    ${card(`${label(t('book.bill'))}${row(styleName(style), rs(opt.price))}${row(t('review.pickupDelivery'), rs(c.fees.pickupDelivery))}
+    ${card(`${label(t('book.bill'))}${row(`${styleName(style)} · ${opt.name}`, rs(opt.price))}${design ? row(t('designs.feeLine', { name: design.designerName }), rs(designFee)) : ''}${row(t('review.pickupDelivery'), rs(c.fees.pickupDelivery))}
       ${!isAlteration ? check(B.trial, 'trial', t('book.trial'), t('book.trialSub')) : ''}
       ${st.method === 'fitExpert' ? row(t('book.fitExpertLine'), t('common.free')) : ''}
       <div class="brow total"><span>${esc(t('book.payAfter'))}</span><b>${rs(bill.total)}</b></div>${small(t('book.inclGst'))}
-      ${small(`${t('book.readyBy', { date: fmtDate(opt.readyDate) })} · ${t('book.noAdvance')}`)}
+      ${design ? `${row(t('fabric.advanceNow', { pct: c.advancePct, min: rs(c.advanceMin || 0) }), rs(adv), 'total')}${row(t('fabric.onDelivery'), rs(bill.total - adv))}${small(`${t('book.readyBy', { date: fmtDate(opt.readyDate) })} · ${t('fabric.advanceHeld')}`)}`
+        : small(`${t('book.readyBy', { date: fmtDate(opt.readyDate) })} · ${t('book.noAdvance')}`)}
       ${lateForNeedBy(opt.readyDate, S.draft.needBy) ? red(t('needby.lateBook', { date: fmtYmd(S.draft.needBy) })) : ''}`)}
-    ${card(`${check(B.autoMove, 'autoMove', t('book.autoMove'), t('book.autoMoveSub'))}`)}
+    ${design ? card(`${label(t('fabric.sourceTitle'))}${radio((B.fabricSource || 'laaras') === 'laaras', 'fabricSrc', 'laaras', t('fabric.laaras'), t('fabric.laarasSub'))}${radio(B.fabricSource === 'own', 'fabricSrc', 'own', t('fabric.own'), t('fabric.ownSub'))}${small(t('fabric.after'))}`) : ''}
+    ${!opt.isStudio ? card(`${check(B.autoMove, 'autoMove', t('book.autoMove'), t('book.autoMoveSub'))}`) : ''}
     ${B.askSkip ? card(`<b>${esc(t('skipTrial.title'))}</b>${p(t('skipTrial.body1'))}${p(t('skipTrial.body2', { fee: c.fees.repeatTrial || c.fees.pickupDelivery }))}<div class="jrow">${button(t('skipTrial.keep'), 'keepTrial', { small: true })}${button(t('skipTrial.skip'), 'skipTrial', { kind: 'secondary', small: true })}</div>`, 'gold') : ''}
     ${small(opt.instant ? t('book.instantNote', { name: opt.name }) : t('book.checkNote', { name: opt.name }), 'center')}
     ${B.tried && st.missing.length ? red(t('book.fillThese', { list: st.missing.join(', ') })) : ''}${B.err ? red(B.err) : ''}
@@ -370,13 +388,14 @@ function orderPage() {
   const track = o.status === 'cancelled' || o.status === 'awaiting_tailor' || o.status === 'needs_new_tailor' ? ''
     : `<ol class="track">${TRACK.filter((s) => s !== 'trial_ready' || o.trialWanted !== false).map((s) => { const i = TRACK.indexOf(s); return `<li class="${i < at ? 'done' : i === at ? 'now' : ''}">${esc(t(`order.status.${s}`))}</li>`; }).join('')}</ol>`;
   return `${backLink('#/orders')}<div class="bhead"><h1>${esc(t('order.title', { no: o.no }))}</h1>${statusPill(o.status)}</div>
-    ${p(`${o.styleName || ''} · ${t('order.stitchedBy', { name: o.tailorName || '' })}`)}
+    ${p(`${o.design && o.design.title ? `${o.design.title} · ` : ''}${o.styleName || ''} · ${t('order.stitchedBy', { name: o.tailorName || '' })}`)}
     ${o.status === 'awaiting_tailor' ? card(small(t('order.awaiting', { name: o.tailorName })), 'gold') : ''}
     ${o.status === 'needs_new_tailor' ? card(`${small(t('order.needsTailor'))}<a class="btn btn-wa jbtn small" href="${WA}?text=${encodeURIComponent(`Hi Laara's, order ${o.no}: please help me choose a new tailor`)}">WhatsApp</a>`, 'gold') : ''}
     ${track}
     ${S.code ? card(`${label(t('booked.code'))}<div class="code">${esc(String(S.code).split('').join(' '))}</div>${small(t('order.codeHelp'))}`) : ''}
     ${card(`${row(t('order.pickupAt', { slot: o.pickupSlot ? slotLabel(o.pickupSlot) : '' }), fmtDate(o.pickupDay || o.createdAt))}${row(L('Ready by', 'तैयार होगा'), fmtDate(o.readyDate))}
-      ${(o.lines || []).filter((l) => l.amount).map((l) => row(t(`tl.line.${l.key}`, { defaultValue: l.key }), rs(l.amount))).join('')}<div class="brow total"><span>${esc(t('order.total'))}</span><b>${rs(o.total)}</b></div>${small(t('order.payOnDelivery'))}`)}
+      ${(o.lines || []).filter((l) => l.amount).map((l) => row(t(`tl.line.${l.key}`, { defaultValue: l.key }), rs(l.amount))).join('')}<div class="brow total"><span>${esc(t('order.total'))}</span><b>${rs(o.total)}</b></div>${(o.paidOnline || 0) + (o.advancePaid || 0) > 0 ? row(t('pay.paid'), rs((o.paidOnline || 0) + (o.advancePaid || 0))) : ''}${small(t('order.payOnDelivery'))}`)}
+    ${canPayNow(o) ? card(`${advanceUnpaid(o) ? `<b>${esc(t('fabric.advanceDue', { amount: rs(o.advanceDue) }))}</b>${small(t('fabric.advanceHeld'))}` : ''}${button(advanceUnpaid(o) ? t('fabric.payAdvance', { amount: rs(payNowAmount(o)) }) : t('pay.now', { amount: payNowAmount(o) }), 'payOrder', { disabled: S.payBusy })}${S.payMsg ? small(S.payMsg, 'center') : ''}`, 'gold') : ''}
     ${(o.status === 'delivered' && !o.rated) || (!o.isStudio && chatOpen(o)) ? `<div class="jrow">${o.status === 'delivered' && !o.rated ? `<a class="btn btn-ghost jbtn" href="#/rate/${esc(o.id)}">${esc(t('myorders.rate', { defaultValue: t('rate.title') }))}</a>` : ''}${!o.isStudio && chatOpen(o) ? `<a class="btn btn-plum jbtn" href="#/chat/${esc(o.id)}">${esc(t('order.chatWith', { defaultValue: t('chat.open') }))}</a>` : ''}</div>` : ''}
     ${card(`${small(L('Need help with this order? WhatsApp us with your order number.', 'इस ऑर्डर में मदद चाहिए? ऑर्डर नंबर के साथ WhatsApp करें।'))}<a class="btn btn-wa jbtn small" href="${WA}?text=${encodeURIComponent(`Hi Laara's, about order ${o.no}`)}">WhatsApp</a>`)}
     ${appSoon()}`;
@@ -410,11 +429,88 @@ function ratePage() {
     ${R.err ? red(R.err) : ''}${!R.tailor || !R.fit ? small(t('why.rate', { defaultValue: '' })) : ''}
     ${button(t('rate.submit'), 'rateSend', { disabled: R.busy || !R.tailor || !R.fit })}`;
 }
+// ---------- designer collection (app 71b and the design screen): designs by Laara's designers, stitched only by Laara's Studio or a Premium Partner ----------
+const designPhoto = (d) => { const u = (d.photos || []).filter(Boolean)[0]; return u ? `<img src="${esc(u)}" alt="${esc(d.title)}" loading="lazy">` : pic(d.styleId, d.title); };
+function designsPage() {
+  const list = S.designs;
+  return `${backLink('#/')}<h1>${esc(t('designs.title'))}</h1>${p(t('designs.intro'))}${card(small(t('designs.who')), 'gold')}
+    ${list == null ? p(t('common.loading')) : !list.length ? card(p(t('designs.none'))) : `<div class="bgrid">${list.map((d) => { const from = designFromPrice(d); return `<a class="btile" href="#/dz/${esc(d.id)}">${designPhoto(d)}<b>${esc(d.title)}</b><small>${esc(t('designs.by', { name: d.designerName || '' }))}</small><span>${from ? esc(t('stitch.fromPrice', { price: rs(from) })) : ''}</span></a>`; }).join('')}</div>`}`;
+}
+function dzPage() {
+  const d = S.dz;
+  if (d === undefined) return p(t('common.loading'));
+  const style = d && findStyle(d.styleId);
+  if (!d || !style || d.listed === false || d.underReview) return `${backLink('#/designs')}${p(t('designs.missing'))}`;
+  const photos = (d.photos || []).filter(Boolean);
+  const from = designFromPrice(d);
+  return `${backLink('#/designs')}
+    <div class="dzpics">${photos.length ? photos.map((u) => `<img src="${esc(u)}" alt="${esc(d.title)}" loading="lazy">`).join('') : pic(style.id, d.title)}</div>
+    <h1>${esc(d.title)}</h1>${small(`${t('designs.by', { name: d.designerName || '' })} · ${styleName(style)}`)}${d.details ? p(d.details) : ''}
+    ${card(`${style.price != null ? row(t('designs.base', { style: styleName(style) }), rs(style.price)) : ''}${row(t('designs.fee'), rs(d.fee))}${from ? `<div class="brow total"><span>${esc(t('designs.from'))}</span><b>${rs(from)}</b></div>` : ''}${small(t('designs.feeNote'))}`)}
+    ${card(small(t('designs.who')), 'gold')}
+    ${button(t('designs.stitch'), 'stitchDesign')}`;
+}
+
+// ---------- custom and bridal work (app screens 9 and 43): ask Laara's Studio and Premium Partners for a quote, accept one and pay the advance ----------
+const evMs = (ymd) => (ymd ? new Date(`${ymd}T12:00:00`).getTime() : null);
+function customPage() {
+  const c = cityNow();
+  if (!c) return '';
+  const Q = S.cq;
+  const hrs = c.quoteReplyHours || 2;
+  if (Q.sent) {
+    return `<h1>${esc(t('custom.sentTitle'))}</h1>${card(`${p(t('custom.sent', { hours: hrs }))}${small(t('custom.sentNext'))}`, 'gold')}
+      <div class="jrow">${Q.sent !== 'sent' ? `<a class="btn btn-plum jbtn" href="#/quote/${esc(Q.sent)}">${esc(t('custom.seeRequest'))}</a>` : ''}${button(t('custom.another'), 'cqAnother', { kind: 'secondary' })}</div>`;
+  }
+  const problems = customQuoteProblems(Q, c.customQuoteMin || 0);
+  const chk = Q.event ? eventCheck(evMs(Q.event), Date.now(), EVENT_BUFFER_DAYS) : null;
+  const mine = S.user && S.myQuotes && S.myQuotes.length ? `<h2>${esc(t('custom.mine'))}</h2>${S.myQuotes.map((m) => `<a class="ocard" href="${m.orderId ? `#/order/${esc(m.orderId)}` : `#/quote/${esc(m.id)}`}"><div><b>${esc(t(`garment.${m.garment}`, { defaultValue: m.garment || '' }))} · ${rs(m.price || m.budget)}</b><span class="pill${m.status === 'quoted' ? ' green' : ''}">${esc(t(`custom.status.${m.status}`, { defaultValue: m.status }))}</span></div></a>`).join('')}` : '';
+  const send = S.user ? button(Q.busy ? t('common.loading') : t('custom.send'), 'cqSend', { disabled: Q.busy })
+    : Q.tried && !problems.length ? loginBox().replace(esc(t('mix.signInToBook')), esc(t('custom.signInSend'))) : button(t('custom.signInSend'), 'cqSend');
+  return `${backLink('#/')}<h1>${esc(t('custom.title'))}</h1>${p(t('custom.body', { pct: c.advancePct, min: c.advanceMin || 0, hours: hrs }))}
+    ${card(`<div class="jchips">${GARMENTS.filter((g) => g !== 'alteration').map((g) => chip(Q.garment === g, 'cqGarment', g, t(`garment.${g}`))).join('')}</div>
+      ${label(t('cidea.occasion'))}<div class="jchips">${IDEA_OCCASIONS.map((o) => chip(Q.occasion === o, 'cqOcc', o, t(`cidea.occ.${o}`))).join('')}</div>
+      <div class="jchips">${IDEA_LEVELS.map((l) => chip(Q.level === l, 'cqLevel', l, t(`cidea.level.${l}`))).join('')}</div>
+      ${label(t('cidea.handworkPick'))}<div class="jchips">${HANDWORK.map((h) => chip(Q.handwork.includes(h), 'cqHw', h, t(`cidea.hw.${h}`))).join('')}</div>`)}
+    ${card(`<label class="jfield"><span class="jflabel">${esc(t('custom.describe'))}</span><textarea data-bind="cq.description" rows="3" maxlength="1000">${esc(Q.description)}</textarea></label>
+      <label class="jfield"><span class="jflabel">${esc(t('custom.budget', { min: c.customQuoteMin || 0 }))}</span><input data-bind="cq.budget" inputmode="numeric" maxlength="7" value="${esc(Q.budget)}"></label>
+      <label class="jfield"><span class="jflabel">${esc(t('custom.event'))}</span><input type="date" data-bind="cq.event" value="${esc(Q.event)}" min="${new Date().toISOString().slice(0, 10)}">${small(t('custom.eventHint'))}</label>
+      ${chk ? small(chk.tight ? t('cidea.dateTight', { date: fmtDate(chk.readyBy) }) : t('cidea.dateOk', { date: fmtDate(chk.readyBy) }), chk.tight ? 'red' : 'green') : ''}
+      ${label(t('custom.photos'))}<div class="cqpics">${Q.files.map((f, i) => `<span class="cqpic"><img src="${esc(f.url)}" alt=""><button type="button" data-act="cqRm" data-val="${i}" aria-label="${esc(L('Remove', 'हटाएँ'))}">×</button></span>`).join('')}${Q.files.length < 4 ? `<label class="cqadd" aria-label="${esc(L('Add photo', 'फ़ोटो जोड़ें'))}">+<input type="file" accept="image/*" id="cqFile" hidden></label>` : ''}</div>`)}
+    ${card(small(t('cidea.next', { pct: c.advancePct, min: rs(c.advanceMin || 0) })))}
+    ${Q.tried && problems.length ? red(t('custom.fixThese')) + problems.map((k) => red(`• ${t(`custom.problem.${k}`)}`)).join('') : ''}${Q.err ? red(Q.err) : ''}
+    ${send}${mine}`;
+}
+function quotePage() {
+  if (!S.user) return signInFirst(t('quote.title'), L('Sign in with the same mobile number to see your quote.', 'अपना कोटेशन देखने के लिए उसी मोबाइल नंबर से साइन इन करें।'));
+  const q = S.quote;
+  const c = cityNow();
+  if (q === undefined) return p(t('common.loading'));
+  if (!q || !c) return `${backLink('#/custom')}${p(L('This request was not found.', 'यह अनुरोध नहीं मिला।'))}`;
+  const hrs = c.quoteReplyHours || 2;
+  const head = `${backLink('#/custom')}<h1>${esc(q.designerName ? t('quote.fromDesigner', { name: q.designerName }) : t('quote.title'))}</h1>`;
+  const about = card(`<b>${esc(t(`garment.${q.garment}`, { defaultValue: q.garment || '' }))} · ${rs(q.budget || 0)}</b>${small(q.description)}${q.eventDate ? small(t('quote.event', { date: fmtDate(q.eventDate) })) : ''}
+    ${(q.photoUrls || []).length ? `<div class="cqpics">${q.photoUrls.map((u) => `<span class="cqpic"><img src="${esc(u)}" alt=""></span>`).join('')}</div>` : ''}
+    ${q.status === 'declined' ? `<span class="pill">${esc(t('custom.status.declined'))}</span>` : canEditQuote(q) ? `${small(t('custom.editNote'))}${button(t('custom.cancelRequest'), 'qDecline', { kind: 'secondary', small: true })}` : ''}`);
+  if (q.status === 'accepted') return `${head}${card(`<b>${esc(t('pay.successTitle'))}</b>${small(t('custom.status.accepted'))}`, 'gold')}${about}${q.orderId ? `<a class="btn btn-plum jbtn" href="#/order/${esc(q.orderId)}">${esc(t('pay.track'))}</a>` : ''}`;
+  if (q.status === 'declined') return head + about;
+  const options = q.designerUid ? (q.status === 'quoted' ? [{ key: 'studio', offerUid: null, isStudio: true, price: q.price, days: q.readyDays }] : []) : quoteOptions(q);
+  const chosen = options.find((o) => o.key === S.qPick) || options[0] || null;
+  const price = chosen ? chosen.price : 0;
+  const adv = advanceFor(price, c.advancePct, c.advanceMin);
+  return `${head}${about}
+    ${!q.designerUid ? `${label(t('pquote.yourQuotes', { n: options.length, hours: hrs }))}${!options.length ? card(small(t('pquote.waiting', { hours: hrs })), 'gold') : ''}
+      ${options.map((o) => radio(!!chosen && chosen.key === o.key, 'qPick', o.key, `${o.isStudio ? t('pquote.studio') : o.name} · ${rs(o.price)}`, `${o.isStudio ? t('pquote.studioSub') : t('pquote.partnerSub')} · ${t('pquote.readyIn', { days: o.days })}${o.notes ? ` · ${o.notes}` : ''}`)).join('')}
+      ${small(t('pquote.rule', { hours: hrs }))}` : ''}
+    ${chosen ? `${card(`${row(t('quote.price'), rs(price), 'total')}${row(t('quote.ready'), fmtDate(Date.now() + (chosen.days || 14) * 86400000))}${row(t('quote.advance', { pct: c.advancePct, min: c.advanceMin || 0 }), rs(adv))}${small(t('quote.balance'))}${small(t('quote.receipt'))}`, 'gold')}
+      ${button(`${t('quote.accept')} · ${rs(adv)}`, 'qPay', { disabled: S.payBusy })}${S.payMsg ? small(S.payMsg, 'center') : ''}${button(t('quote.decline'), 'qDecline', { kind: 'secondary' })}` : ''}
+    ${q.notes ? card(`${small(t('quote.notes'))}${p(q.notes)}`) : ''}`;
+}
 const appSoon = () => small(L("Laara's app is launching soon. Your orders will be there too, with the same mobile number.", 'लारा\'ज़ ऐप जल्द आ रहा है। उसी मोबाइल नंबर से आपके ऑर्डर वहाँ भी दिखेंगे।'), 'center');
 const goHome = () => { setTimeout(() => { if (['design', 'tailors', 'book'].includes(S.route.page)) location.hash = '#/'; }, 0); return ''; };
 const backLink = (href) => `<a class="back" href="${href}">‹ ${esc(t('common.back', { defaultValue: 'Back' }))}</a>`;
 
-const PAGES = { styles: stylesPage, design: designPage, tailors: tailorsPage, book: bookPage, booked: bookedPage, orders: ordersPage, order: orderPage, measures: measuresPage, account: accountPage, chat: chatPage, rate: ratePage };
+const PAGES = { designs: designsPage, dz: dzPage, custom: customPage, quote: quotePage, styles: stylesPage, design: designPage, tailors: tailorsPage, book: bookPage, booked: bookedPage, orders: ordersPage, order: orderPage, measures: measuresPage, account: accountPage, chat: chatPage, rate: ratePage };
 /** PIN hint under the pincode box (same as the app): city check, district/state, post-office areas to tap. */
 async function pinHint() {
   const box = document.getElementById('bkPin');
@@ -451,7 +547,7 @@ let unsub = [];
 const stopSubs = () => { unsub.forEach((f) => { try { f(); } catch (e) { /* gone */ } }); unsub = []; };
 function onRoute() {
   const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
-  const page = { '': 'styles', design: 'design', tailors: 'tailors', book: 'book', booked: 'booked', orders: 'orders', order: 'order', measures: 'measures', account: 'account', chat: 'chat', rate: 'rate' }[parts[0]] || 'styles';
+  const page = { '': 'styles', design: 'design', tailors: 'tailors', book: 'book', booked: 'booked', orders: 'orders', order: 'order', measures: 'measures', account: 'account', chat: 'chat', rate: 'rate', designs: 'designs', dz: 'dz', custom: 'custom', quote: 'quote' }[parts[0]] || 'styles';
   S.route = { page, id: parts[1] || null };
   stopSubs(); S.order = null; S.code = null;
   if (page === 'tailors') loadTailors();
@@ -462,6 +558,11 @@ function onRoute() {
   if (page === 'book' && S.user) loadForBooking();
   if (page === 'measures' && S.user) loadMeasures();
   if (page === 'account' && S.user) loadReq();
+  S.payMsg = ''; S.payBusy = false;
+  if (page === 'designs') loadDesigns();
+  if (page === 'dz') { S.dz = undefined; getDoc(doc(db, 'designs', String(S.route.id))).then((d) => { S.dz = d.exists() ? { id: d.id, ...d.data() } : null; render(); }).catch(() => { S.dz = null; render(); }); }
+  if (page === 'custom' && S.user) unsub.push(onSnapshot(query(collection(db, 'customQuotes'), where('customerUid', '==', S.user.uid), orderBy('createdAt', 'desc'), limit(30)), (q) => { S.myQuotes = q.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, () => { S.myQuotes = []; }));
+  if (page === 'quote') { S.quote = undefined; S.qPick = null; if (S.user && S.route.id) unsub.push(onSnapshot(doc(db, 'customQuotes', S.route.id), (d) => { S.quote = d.exists() ? { id: d.id, ...d.data() } : null; render(); }, () => { S.quote = null; render(); })); }
   render(); window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', onRoute);
@@ -472,6 +573,65 @@ async function loadCities() {
     S.cities = Object.fromEntries(snap.docs.map((d) => { const c = d.data(); return [d.id, { ...c, id: d.id, serviceArea: (c.serviceArea || []).map((q) => [q.lat, q.lng]) }]; }));
     render();
   } catch (e) { /* static settings stay */ }
+}
+async function loadDesigns() {
+  const c = cityNow();
+  if (!c) return;
+  S.designs = null;
+  try {
+    const snap = await getDocs(query(collection(db, 'designs'), where('cityId', '==', c.id), where('listed', '==', true), limit(200)));
+    const ms = (v) => (v && v.toMillis ? v.toMillis() : v || 0);
+    S.designs = listedDesigns(snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) })), c.id);
+  } catch (e) { S.designs = []; }
+  if (S.route.page === 'designs') render();
+}
+// Photos: shrink to at most 1600 px (Storage takes images under 5 MB), as on the partner sign-up.
+function shrink(file) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob((b) => { URL.revokeObjectURL(url); resolve(b || file); }, 'image/jpeg', 0.8);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+async function sendCustomQuote() {
+  const c = cityNow();
+  const Q = S.cq;
+  Q.tried = true; Q.err = '';
+  if (customQuoteProblems(Q, c.customQuoteMin || 0).length || !S.user) { render(); return; }
+  Q.busy = true; render();
+  try {
+    const photoUrls = [];
+    for (const f of Q.files) {
+      const r = sref(storage, `partners/${S.user.uid}/quotes/${Date.now()}.jpg`);
+      await uploadBytes(r, await shrink(f.file), { contentType: 'image/jpeg' });
+      photoUrls.push(await getDownloadURL(r));
+    }
+    const res = await call('createCustomQuote', { cityId: c.id, garment: Q.garment, description: Q.description.trim(), budget: Number(Q.budget), photoUrls, eventDate: evMs(Q.event), ...cleanIdeaFields(Q), likeDesigner: null });
+    S.cq = { ...freshCq(), sent: (res && res.quoteId) || 'sent' };
+  } catch (e) { Q.err = `${t('custom.failed')}${e && e.message ? ` (${e.message})` : ''}`; Q.busy = false; }
+  render();
+}
+// Razorpay's secure payment page (same server call as the app's Pay button). It opens in a new tab, and this page updates by itself once paid.
+async function openPayment(data) {
+  const w = window.open('', '_blank');
+  S.payBusy = true; S.payMsg = t('pay.opening'); render();
+  try {
+    const { url } = await call('createPaymentLink', data);
+    if (w) w.location.href = url; else location.href = url;
+    S.payMsg = t('pay.waiting');
+  } catch (e) {
+    if (w) w.close();
+    S.payMsg = `${t('pay.failedTitle')}${e && e.message ? ` (${e.message})` : ''}`;
+  }
+  S.payBusy = false; render();
 }
 async function loadTailors() {
   const c = cityNow();
@@ -567,6 +727,30 @@ const ACT = {
   smsOtp: () => sendOtp(true),
   changePhone: () => { S.otp.sent = null; S.otp.code = ''; S.otp.msg = ''; render(); },
   verifyOtp: () => verifyOtp(),
+  stitchDesign: () => {
+    const d = S.dz;
+    if (!d) return;
+    const photos = (d.photos || []).filter(Boolean);
+    S.draft = { sel: { styleId: d.styleId, designs: {}, addOns: [], qty: 1, designId: d.id }, design: { id: d.id, title: d.title, fee: d.fee, designerName: d.designerName, designerUid: d.designerUid, styleId: d.styleId, photos } };
+    S.match = null; saveDraft(); go('#/design');
+  },
+  fabricSrc: (el) => { S.book.fabricSource = el.dataset.val; render(); },
+  payOrder: () => openPayment({ orderId: S.order.id, quoteId: null, offerUid: null }),
+  cqGarment: (el) => { S.cq.garment = el.dataset.val; render(); },
+  cqOcc: (el) => { S.cq.occasion = S.cq.occasion === el.dataset.val ? null : el.dataset.val; render(); },
+  cqLevel: (el) => { S.cq.level = S.cq.level === el.dataset.val ? null : el.dataset.val; render(); },
+  cqHw: (el) => { const h = S.cq.handwork; S.cq.handwork = h.includes(el.dataset.val) ? h.filter((x) => x !== el.dataset.val) : [...h, el.dataset.val]; render(); },
+  cqRm: (el) => { S.cq.files.splice(Number(el.dataset.val), 1); render(); },
+  cqSend: () => sendCustomQuote(),
+  cqAnother: () => { S.cq = freshCq(); render(); },
+  qPick: (el) => { S.qPick = el.dataset.val; render(); },
+  qPay: () => {
+    const q = S.quote;
+    const options = q.designerUid ? [{ key: 'studio', offerUid: null }] : quoteOptions(q);
+    const chosen = options.find((o) => o.key === S.qPick) || options[0];
+    if (chosen) openPayment({ orderId: null, quoteId: q.id, offerUid: chosen.offerUid || null });
+  },
+  qDecline: async () => { try { await call('declineQuote', { quoteId: S.quote.id }); } catch (e) { /* stays */ } },
   star: (el) => { const [k, n] = el.dataset.val.split(':'); S.rate[k] = Number(n); render(); },
   fit: (el) => { S.rate.fit = el.dataset.val; render(); },
   rateSend: async () => {
@@ -624,9 +808,11 @@ async function placeBooking() {
       address: a, sel: S.draft.sel, option: S.draft.option, measureMethod: st.method, pickupDay: st.day, pickupSlot: st.slot,
       measurementProfileId: st.method === 'saved' ? (S.profiles[0] && S.profiles[0].id) || null : null,
       trialWanted: isAlteration ? true : B.trial, autoMoveOk: B.autoMove, geo: S.draft.geo || null, fabric: S.draft.fabric || null, needBy: S.draft.needBy || null,
+      ...(S.draft.sel.designId ? { fabricSource: B.fabricSource === 'own' ? 'own' : 'laaras' } : {}),
     });
+    const wasDesign = !!S.draft.sel.designId;
     S.draft = {}; saveDraft(); B.busy = false; B.tried = false;
-    go(`#/booked/${r.orderId}`);
+    go(wasDesign ? `#/order/${r.orderId}` : `#/booked/${r.orderId}`); // a design order opens with its Pay advance button, as in the app
   } catch (e) {
     const msg = String((e && e.message) || '');
     B.err = `${t('book.failed')}${msg ? ` (${msg})` : ''}`;
@@ -677,6 +863,11 @@ root.addEventListener('input', (e) => {
   if (!path) return;
   let v = el.value;
   if (path === 'chatText') { S.chatText = v; return; }
+  if (path.startsWith('cq.')) {
+    const k = path.slice(3);
+    if (k === 'budget') { v = v.replace(/\D/g, '').slice(0, 7); if (el.value !== v) el.value = v; }
+    S.cq[k] = v; if (k === 'event') render(); return;
+  }
   if (path === 'rate.comment') { S.rate.comment = v; return; }
   if (path.startsWith('acct.')) {
     const k = path.slice(5);
@@ -691,6 +882,11 @@ root.addEventListener('input', (e) => {
   if (path === 'fabric.note') { S.draft.fabric = { ...(S.draft.fabric || {}), note: v }; saveDraft(); return; }
   if (path === 'fabric.lengthM') { const n = parseFloat(v.replace(/[^0-9.]/g, '')); S.draft.fabric = { ...(S.draft.fabric || {}), lengthM: Number.isFinite(n) && n > 0 && n < 50 ? n : null }; saveDraft(); return; }
   if (path === 'needBy') { S.draft.needBy = v || null; saveDraft(); render(); }
+});
+root.addEventListener('change', (e) => {
+  if (e.target.id !== 'cqFile') return;
+  const file = e.target.files && e.target.files[0];
+  if (file && S.cq.files.length < 4) { S.cq.files.push({ file, url: URL.createObjectURL(file) }); render(); }
 });
 root.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;

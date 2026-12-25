@@ -99,3 +99,16 @@ main.book .wrap.narrow{max-width:760px}
 .chatbar .jbtn{width:auto;margin:0}
 .stars{display:flex;gap:4px;margin:4px 0 12px}
 .star{background:none;border:0;font-size:34px;line-height:1;color:#e3d6dc;cursor:pointer;padding:0 2px}.star.on{color:#D4A537}
+/* designer collection, custom quote photos (25 Dec 2026) */
+.twocards{display:grid;grid-template-columns:1fr;gap:0 12px}
+@media(min-width:700px){.twocards{grid-template-columns:1fr 1fr}}
+a.btile{text-decoration:none}
+.btile small{font-size:12px;color:var(--muted)}
+.dzpics{display:flex;gap:8px;overflow-x:auto;margin:6px 0 10px;scroll-snap-type:x mandatory}
+.dzpics img{flex:0 0 auto;width:min(78vw,320px);aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:var(--rose-soft);scroll-snap-align:start}
+.cqpics{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.cqpic{position:relative;width:76px;height:76px}
+.cqpic img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.cqpic button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--plum);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+.cqadd{width:76px;height:76px;border:1.5px dashed var(--plum);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--plum);cursor:pointer}
+.jsmall.green{color:#1E7D45;font-weight:700}
