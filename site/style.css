@@ -166,3 +166,22 @@ body.city-soon [data-city-show="live"]{display:none!important}
 .app-soon{background:var(--plum);border-bottom:2px solid var(--gold);color:#fff;font-size:14px;line-height:1.45}
 .app-soon .wrap{display:flex;gap:8px;align-items:center;justify-content:center;padding-top:8px;padding-bottom:8px;text-align:center}
 .app-soon b{color:var(--gold)}
+/* Contact page: Our Studios table */
+.studios-wrap{margin:8px 0 22px}
+table.studios{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14.5px}
+.studios th{background:var(--plum);color:#fff;text-align:left;padding:11px 12px;font-weight:600;font-size:13px;letter-spacing:.03em}
+.studios td{padding:12px;border-top:1px solid var(--line);vertical-align:top;line-height:1.45}
+.studios td small{color:var(--muted)}
+.studios a[href^="tel:"],.studios a[href^="https://wa.me"]{white-space:nowrap}
+.studios tr.here td{background:var(--rose-soft)}
+.studios tr.soon td{color:var(--muted)}
+.studios tfoot td{background:var(--cream);border-top:2px solid var(--gold);font-size:13.5px;text-align:center;line-height:1.7}
+@media (max-width:640px){
+  table.studios,.studios tbody,.studios tfoot,.studios tr,.studios td{display:block;width:100%}
+  .studios thead{display:none}
+  .studios tbody tr{border-top:1px solid var(--line);padding:6px 0}
+  .studios tbody tr:first-child{border-top:0}
+  .studios tbody td{border:0;padding:5px 14px;display:grid;grid-template-columns:110px 1fr;gap:8px}
+  .studios tbody td::before{content:attr(data-h);font-weight:600;color:var(--plum);font-size:13px}
+  .studios tfoot td{text-align:left;padding:12px 14px}
+}
