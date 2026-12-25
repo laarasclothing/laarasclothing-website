@@ -129,3 +129,4 @@ a.linkcard b{display:block}
 .wyp summary{cursor:pointer;color:var(--plum);font-weight:700;font-size:14px}
 .wyp>div{margin:8px 0 0}
 .wyp>div b{font-size:14px}
+.jsmall.plum{color:var(--plum,#5b2a4e);font-weight:700}
