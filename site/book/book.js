@@ -21,6 +21,8 @@ import { slotLabel } from '../partners/lib/city.js';
 import { visitHours, slotInHours } from '../partners/lib/safety.js';
 import { COLOURS } from '../partners/lib/colours.js';
 import { pinInfo, addressProblem, locate, words } from '../addr-check.js';
+import { FIELDS, GARMENTS } from '../partners/lib/data/measurementTemplates.js';
+import { currentValues, diffChanges, changeProblems } from '../partners/lib/profileRequests.js';
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb);
@@ -67,6 +69,8 @@ const S = {
   profiles: [], profileLoaded: false,
   otp: { phone: '', sent: null, code: '', msg: '', busy: false },
   orders: null, order: null, code: null,
+  me: null, req: null, meas: null, // signed-in customer's profile, pending change request, measurement profiles
+  acct: { edit: false, form: null, problems: [], err: '', busy: false, askDelete: false, reason: '' },
 };
 function loadDraft() { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null') || {}; } catch (e) { return {}; } }
 const saveDraft = () => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(S.draft)); } catch (e) { /* private mode */ } };
@@ -92,6 +96,22 @@ function steps(current) {
   const list = ['stitch.step1', 'stitch.step2', 'stitch.step3', 'stitch.step4'].map((k) => t(k));
   return `<ol class="jsteps">${list.map((s, i) => `<li class="${i < current ? 'done' : i === current ? 'now' : ''}"><span>${i + 1}</span>${esc(s)}</li>`).join('')}</ol>`;
 }
+
+// ---------- account bar and customer tabs (25 Dec 2026, Lalit: show who is logged in, Log out, and every customer option the app has) ----------
+const myName = () => (S.me && S.me.name) || '';
+function custTabs() {
+  const pg = S.route.page;
+  const on = { styles: 'book', design: 'book', tailors: 'book', book: 'book', booked: 'orders', orders: 'orders', order: 'orders', measures: 'measures', account: 'account' }[pg];
+  const tab = (key, href, text) => `<a class="ctab${on === key ? ' on' : ''}" href="${href}">${esc(text)}</a>`;
+  return `<nav class="ctabs" aria-label="${esc(L('My Laara’s', 'मेरा लारा’ज़'))}">${tab('book', '#/', L('Book', 'बुक करें'))}${tab('orders', '#/orders', t('tab.orders'))}${tab('measures', '#/measures', t('tab.measures'))}${tab('account', '#/account', t('tab.profile'))}</nav>`;
+}
+function acctBar() {
+  if (!S.user) return '';
+  const n = myName();
+  return `<div class="acctbar"><span class="av">${esc((n || '👤').slice(0, 1).toUpperCase())}</span><div class="who"><b>${esc(n || L('Welcome', 'स्वागत है'))}</b><small>${esc(L('Signed in', 'साइन इन'))} · ${esc(S.user.phone)}</small></div>
+    <a class="linkbtn" href="#/account">${esc(t('tab.profile'))}</a><button type="button" class="linkbtn" data-act="logout">${esc(t('common.logout'))}</button></div>`;
+}
+const signInFirst = (title, why) => `<h1>${esc(title)}</h1>${p(why)}${loginBox().replace(esc(t('mix.signInToBook')), esc(L('Sign in with your mobile number', 'अपने मोबाइल नंबर से साइन इन करें')))}`;
 
 // ---------- pages ----------
 function stylesPage() {
@@ -279,8 +299,66 @@ function ordersPage() {
   return `<div class="bhead"><h1>${esc(t('myorders.title'))}</h1><a class="linkbtn" href="#/">${esc(t('stitch.title1'))} ›</a></div>
     ${label(t('myorders.activeN', { count: active.length }))}${active.length ? active.map(item).join('') : small(t('myorders.noneActive'))}
     ${done.length ? label(t('myorders.pastN', { count: done.length })) + done.map(item).join('') : ''}
-    ${appSoon()}
-    <p class="jsmall center">${esc(S.user.phone)} · <button type="button" class="linkbtn" data-act="logout">${esc(t('common.logout'))}</button></p>`;
+    ${appSoon()}`;
+}
+
+// Measurements (app screen 8): per person and garment, read only; FitXprt profiles are locked.
+function fieldName(k) { const f = FIELDS[k]; return f ? (f.label[lang()] || f.label.en) : k; }
+function fieldVal(v) {
+  if (v == null || v === '') return '';
+  if (typeof v === 'object') { const n = [v.value, v.final, v.a, v.b, ...(Array.isArray(v) ? v : [])].find((x) => x != null && x !== ''); return n == null ? '' : `${n}`; }
+  return `${v}`;
+}
+function measuresPage() {
+  if (!S.user) return signInFirst(t('measure.title'), L('Sign in to see the measurements Laara’s saved for you.', 'लारा’ज़ ने आपके जो नाप सेव किए हैं, उन्हें देखने के लिए साइन इन करें।'));
+  if (!S.meas) return `<h1>${esc(t('measure.title'))}</h1>${p(t('common.loading'))}`;
+  if (!S.meas.length) return `<h1>${esc(t('measure.title'))}</h1>${card(`${p(t('measure.none'))}<a class="btn btn-ghost jbtn" href="#/">${esc(t('measure.startOrder'))}</a>`)}`;
+  const who = (m) => (m.person && m.person.name ? `${m.person.name}${m.person.isKid ? ` · ${t('measure.kid')}` : ''}` : t('measure.me'));
+  const list = [...S.meas].sort((a, b) => who(a).localeCompare(who(b)) || GARMENTS.indexOf(a.garmentId) - GARMENTS.indexOf(b.garmentId));
+  return `<h1>${esc(t('measure.title'))}</h1>${list.map((m) => {
+    const vals = Object.entries(m.values || {}).map(([k, v]) => [k, fieldVal(v)]).filter(([, v]) => v);
+    const tag = m.locked ? t('measure.locked') : m.source === 'sampleGarment' ? t('measure.fromSample') : t('measure.self');
+    return card(`<div class="bhead"><b>${esc(who(m))} · ${esc(t(`garment.${m.garmentId}`, { defaultValue: m.garmentId || '' }))}</b><span class="pill ${m.locked ? 'green' : 'gold'}">${esc(tag)}</span></div>
+      ${m.updatedAt ? small(t('measure.updated', { date: fmtDate(m.updatedAt) })) : ''}
+      ${vals.length ? `<div class="mgrid">${vals.map(([k, v]) => `<div><small>${esc(fieldName(k))}</small><b>${esc(v)} ${esc(t('measure.inches'))}</b></div>`).join('')}</div>` : small(t('measure.noneFor', { defaultValue: '' }))}`);
+  }).join('')}<a class="btn btn-plum jbtn" href="#/">${esc(t('measure.stitchWithThese'))}</a>`;
+}
+
+// Account (app screen 34): details with edit-for-approval, city, language, WhatsApp settings, help, policies, delete, log out.
+function accountPage() {
+  if (!S.user) return signInFirst(t('tab.profile'), L('Sign in to see your details, orders and measurements.', 'अपनी जानकारी, ऑर्डर और नाप देखने के लिए साइन इन करें।'));
+  const me = S.me || {};
+  const A = S.acct;
+  const c = cityNow();
+  const pending = S.req && S.req.status === 'pending' ? S.req : null;
+  const reqNote = pending ? card(`<b>${esc(t('pedit.pendingTitle'))}</b>${small(t('pedit.pendingSub'))}${button(t('pedit.cancelReq'), 'cancelReq', { kind: 'secondary', small: true, disabled: A.busy })}`, 'gold')
+    : S.req && S.req.status === 'rejected' ? card(small(t('pedit.rejected', { reason: S.req.reason || '' })))
+      : S.req && S.req.status === 'approved' ? card(small(t('pedit.approved'))) : '';
+  const fld = (k, max, area) => `<label class="jfield"><span class="jflabel">${esc(t(`pedit.f.${k}`))}</span>${area ? `<textarea data-bind="acct.${k}" rows="2" maxlength="${max}">${esc(A.form[k] || '')}</textarea>` : `<input data-bind="acct.${k}" maxlength="${max}" value="${esc(A.form[k] || '')}">`}${A.problems.includes(k) ? red(t(`pedit.p.${k}`, { defaultValue: '' })) : ''}</label>`;
+  const details = A.edit && A.form
+    ? card(`${label(t('pedit.title'))}${small(t('pedit.sub'))}${fld('name', 60)}${fld('area', 60)}${fld('address', 200, true)}
+        ${A.problems.includes('nothing') ? red(t('pedit.p.nothing')) : ''}${A.err ? red(A.err) : ''}
+        <div class="jrow">${button(t('pedit.send'), 'sendReq', { disabled: A.busy })}${button(t('common.cancel'), 'editOff', { kind: 'secondary' })}</div>`)
+    : card(`<div class="bhead">${label(t('profile.editTitle'))}${pending ? '' : `<button type="button" class="linkbtn" data-act="editOn">${esc(t('profile.edit'))}</button>`}</div>
+        ${row(t('pedit.f.name'), me.name || '—')}${row(L('Mobile', 'मोबाइल'), S.user.phone || '—')}
+        ${row(t('profile.addresses'), [me.address, me.landmark, me.area, me.pincode].filter(Boolean).join(', ') || t('profile.noAddress'))}
+        ${row(t('profile.city'), cityName(c))}${small(L('Change the city from the menu at the top of the page.', 'शहर पेज के ऊपर वाले मेन्यू से बदलें।'))}`);
+  const tog = (on, act, title, body) => check(on, act, title, body);
+  return `<div class="bhead"><h1>${esc(myName() || t('tab.profile'))}</h1></div>${small(S.user.phone)}
+    ${reqNote}${details}
+    ${card(`<a class="lrow" href="#/orders"><b>${esc(t('profile.payments'))}</b><small>${esc(t('profile.paymentsSub'))}</small></a>
+      <a class="lrow" href="#/measures"><b>${esc(t('profile.measureProfiles'))}</b></a>`)}
+    ${card(`${label(t('common.language'))}<div class="jchips">${chip(lang() === 'en', 'setLang', 'en', 'English')}${chip(lang() === 'hi', 'setLang', 'hi', 'हिंदी')}</div>`)}
+    ${card(`${tog(me.waUpdates !== false, 'waUpd', t('waupd.label'), t('waupd.sub', { defaultValue: '' }))}${tog(!!me.waOptIn, 'waOpt', t('waopt.label'), t('waopt.profileSub', { defaultValue: '' }))}`)}
+    ${card(`<a class="lrow" href="${WA}" target="_blank" rel="noopener"><b>${esc(t('profile.helpTitle'))}</b><small>${esc(t('profile.helpSub'))}</small></a>
+      <a class="lrow" href="/terms.html"><b>${esc(t('profile.termsTitle'))}</b></a>
+      <a class="lrow" href="/partners/"><b>${esc(t('profile.joinTitle', { defaultValue: 'Work with Laara’s' }))}</b><small>${esc(t('profile.joinSub', { defaultValue: '' }))}</small></a>`)}
+    ${card(A.askDelete ? `<b>${esc(t('pedit.deleteTitle'))}</b>${small(t('pedit.deleteSub.customer'))}
+        <label class="jfield"><span class="jflabel">${esc(t('pedit.reason'))}</span><textarea data-bind="acct.reason" rows="2" maxlength="300">${esc(A.reason)}</textarea></label>
+        ${A.problems.includes('reason') ? red(t('pedit.p.reason', { defaultValue: '' })) : ''}
+        <div class="jrow">${button(t('pedit.deleteSend'), 'sendDelete', { disabled: A.busy })}${button(t('common.cancel'), 'deleteOff', { kind: 'secondary' })}</div>`
+    : `<button type="button" class="linkbtn" data-act="deleteOn">${esc(t('pedit.deleteAsk'))}</button>`)}
+    <p class="center">${button(t('common.logout'), 'logout', { kind: 'secondary' })}</p>`;
 }
 const TRACK = ['confirmed', 'picked_up', 'received_at_boutique', 'cutting', 'trial_ready', 'stitching', 'ready_for_pickup', 'out_for_delivery', 'delivered'];
 function orderPage() {
@@ -305,7 +383,7 @@ const appSoon = () => small(L("Laara's app is launching soon. Your orders will b
 const goHome = () => { setTimeout(() => { if (['design', 'tailors', 'book'].includes(S.route.page)) location.hash = '#/'; }, 0); return ''; };
 const backLink = (href) => `<a class="back" href="${href}">‹ ${esc(t('common.back', { defaultValue: 'Back' }))}</a>`;
 
-const PAGES = { styles: stylesPage, design: designPage, tailors: tailorsPage, book: bookPage, booked: bookedPage, orders: ordersPage, order: orderPage };
+const PAGES = { styles: stylesPage, design: designPage, tailors: tailorsPage, book: bookPage, booked: bookedPage, orders: ordersPage, order: orderPage, measures: measuresPage, account: accountPage };
 /** PIN hint under the pincode box (same as the app): city check, district/state, post-office areas to tap. */
 async function pinHint() {
   const box = document.getElementById('bkPin');
@@ -326,7 +404,7 @@ function render() {
   const a = document.activeElement;
   const key = a && a.getAttribute && (a.getAttribute('data-bind') || a.id);
   const sel = a && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null;
-  root.innerHTML = PAGES[S.route.page]();
+  root.innerHTML = custTabs() + acctBar() + PAGES[S.route.page]();
   root.querySelectorAll('img[data-fallback]').forEach((img) => { img.onerror = () => { img.onerror = null; img.src = img.dataset.fallback; }; });
   if (key) {
     const el = root.querySelector(`[data-bind="${key}"]`) || document.getElementById(key);
@@ -342,13 +420,15 @@ let unsub = [];
 const stopSubs = () => { unsub.forEach((f) => { try { f(); } catch (e) { /* gone */ } }); unsub = []; };
 function onRoute() {
   const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
-  const page = { '': 'styles', design: 'design', tailors: 'tailors', book: 'book', booked: 'booked', orders: 'orders', order: 'order' }[parts[0]] || 'styles';
+  const page = { '': 'styles', design: 'design', tailors: 'tailors', book: 'book', booked: 'booked', orders: 'orders', order: 'order', measures: 'measures', account: 'account' }[parts[0]] || 'styles';
   S.route = { page, id: parts[1] || null };
   stopSubs(); S.order = null; S.code = null;
   if (page === 'tailors') loadTailors();
   if ((page === 'booked' || page === 'order') && S.user && S.route.id) watchOrder(S.route.id);
   if (page === 'orders' && S.user) watchOrders();
   if (page === 'book' && S.user) loadForBooking();
+  if (page === 'measures' && S.user) loadMeasures();
+  if (page === 'account' && S.user) loadReq();
   render(); window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', onRoute);
@@ -384,6 +464,22 @@ async function loadForBooking() {
     S.profiles = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch (e) { S.profiles = []; }
   if (S.route.page === 'book') render();
+}
+async function loadMe() {
+  try { S.me = (await getDoc(doc(db, 'users', S.user.uid))).data() || {}; } catch (e) { S.me = S.me || {}; }
+  render();
+}
+async function loadMeasures() {
+  try { const snap = await getDocs(query(collection(db, 'measurementProfiles'), where('ownerUid', '==', S.user.uid))); S.meas = snap.docs.map((d) => ({ id: d.id, ...d.data() })); } catch (e) { S.meas = []; }
+  if (S.route.page === 'measures') render();
+}
+async function loadReq() {
+  try { const d = await getDoc(doc(db, 'profileRequests', `${S.user.uid}_customer`)); S.req = d.exists() ? d.data() : null; } catch (e) { S.req = null; }
+  if (S.route.page === 'account') render();
+}
+async function saveMe(patch) {
+  S.me = { ...(S.me || {}), ...patch }; render();
+  try { await setDoc(doc(db, 'users', S.user.uid), patch, { merge: true }); } catch (e) { loadMe(); }
 }
 function watchOrder(id) {
   unsub.push(onSnapshot(doc(db, 'orders', id), (d) => { S.order = d.exists() ? { id: d.id, ...d.data() } : null; render(); }, () => { S.order = null; render(); }));
@@ -438,7 +534,31 @@ const ACT = {
   smsOtp: () => sendOtp(true),
   changePhone: () => { S.otp.sent = null; S.otp.code = ''; S.otp.msg = ''; render(); },
   verifyOtp: () => verifyOtp(),
-  logout: async () => { await signOut(auth).catch(() => {}); S.user = null; S.orders = null; S.otp = { phone: '', sent: null, code: '', msg: '', busy: false }; onRoute(); },
+  editOn: () => { S.acct = { ...S.acct, edit: true, form: currentValues('customer', S.me || {}), problems: [], err: '' }; render(); },
+  editOff: () => { S.acct.edit = false; render(); },
+  sendReq: async () => {
+    const A = S.acct;
+    const changes = diffChanges('customer', currentValues('customer', S.me || {}), A.form);
+    A.problems = changeProblems('customer', changes);
+    if (A.problems.length) { render(); return; }
+    A.busy = true; A.err = ''; render();
+    try { await call('requestProfileChange', { role: 'customer', changes }); A.edit = false; await loadReq(); } catch (e) { A.err = t(`pedit.err.${e && e.message}`, { defaultValue: t('pedit.err.generic', { defaultValue: L('Could not send. Please try again.', 'भेजा नहीं जा सका। फिर कोशिश करें।') }) }); }
+    A.busy = false; render();
+  },
+  cancelReq: async () => { S.acct.busy = true; render(); try { await call('cancelProfileRequest', { role: 'customer' }); } catch (e) { /* stays */ } S.acct.busy = false; loadReq(); },
+  deleteOn: () => { S.acct.askDelete = true; S.acct.problems = []; render(); },
+  deleteOff: () => { S.acct.askDelete = false; render(); },
+  sendDelete: async () => {
+    const A = S.acct;
+    if (!A.reason.trim()) { A.problems = ['reason']; render(); return; }
+    A.busy = true; render();
+    try { await call('requestProfileDelete', { role: 'customer', reason: A.reason.trim() }); A.askDelete = false; A.reason = ''; await loadReq(); } catch (e) { A.err = L('Could not send. Please try again.', 'भेजा नहीं जा सका। फिर कोशिश करें।'); }
+    A.busy = false; render();
+  },
+  setLang: (el) => { const want = el.dataset.val; if (lang() !== want) { const b = document.getElementById('langBtn'); if (b) b.click(); } if (S.user) saveMe({ language: want }); },
+  waUpd: () => saveMe({ waUpdates: !(S.me && S.me.waUpdates !== false) }),
+  waOpt: () => saveMe({ waOptIn: !(S.me && S.me.waOptIn), waOptInSource: 'web' }),
+  logout: async () => { await signOut(auth).catch(() => {}); S.user = null; S.orders = null; S.me = null; S.meas = null; S.req = null; S.otp = { phone: '', sent: null, code: '', msg: '', busy: false }; onRoute(); },
 };
 async function placeBooking() {
   const c = cityNow();
@@ -449,6 +569,7 @@ async function placeBooking() {
   try {
     const a = B.addr;
     await setDoc(doc(db, 'users', S.user.uid), { name: a.name.trim(), address: a.line1.trim(), landmark: a.landmark.trim(), area: a.area.trim(), pincode: a.pincode.trim(), cityId: c.id }, { merge: true }).catch(() => {});
+    S.me = { ...(S.me || {}), name: a.name.trim(), address: a.line1.trim(), landmark: a.landmark.trim(), area: a.area.trim(), pincode: a.pincode.trim() };
     const style = findStyle(S.draft.sel.styleId);
     const isAlteration = style.group === 'alteration';
     const r = await call('bookOrder', {
@@ -507,6 +628,11 @@ root.addEventListener('input', (e) => {
   const path = el.getAttribute('data-bind');
   if (!path) return;
   let v = el.value;
+  if (path.startsWith('acct.')) {
+    const k = path.slice(5);
+    if (k === 'reason') S.acct.reason = v; else if (S.acct.form) S.acct.form[k] = v;
+    return;
+  }
   if (path.startsWith('addr.')) {
     const k = path.slice(5);
     if (k === 'pincode') { v = v.replace(/\D/g, '').slice(0, 6); if (el.value !== v) el.value = v; }
@@ -529,5 +655,6 @@ onAuthStateChanged(auth, (u) => {
   const wasUser = S.user && S.user.uid;
   S.user = u.isAnonymous ? null : { uid: u.uid, phone: u.phoneNumber ? u.phoneNumber.replace(/^\+91/, '+91 ') : (S.otp.phone ? `+91 ${S.otp.phone}` : '') };
   if (!S.cities) loadCities();
+  if (S.user && (!S.me || wasUser !== S.user.uid)) { S.me = null; loadMe(); }
   if (!started || (S.user && S.user.uid) !== wasUser) { started = true; onRoute(); }
 });

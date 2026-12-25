@@ -70,3 +70,22 @@ main.book .wrap.narrow{max-width:760px}
 .pdet summary b{font-size:18px;color:var(--plum)}
 .pdet summary small{font-weight:400;color:var(--muted);font-size:12px}
 .pdet[open] summary{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:4px}
+
+/* customer tabs + signed-in bar (25 Dec 2026) */
+.ctabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:4px;background:#fff;border:1px solid var(--line,#eadfe5);border-radius:999px;scrollbar-width:none}
+.ctabs::-webkit-scrollbar{display:none}
+.ctab{flex:1 1 0;text-align:center;padding:9px 6px;border-radius:999px;color:var(--plum);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.ctab.on{background:var(--plum);color:#fff}
+.acctbar{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0 0 16px;background:#F6EEF2;border:1px solid #eadfe5;border-radius:14px}
+.acctbar .av{width:36px;height:36px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.acctbar .who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.acctbar .who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acctbar .who small{font-size:12px;color:#6b5a63}
+.acctbar .linkbtn{font-size:14px;white-space:nowrap}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+.mgrid div{background:#FAF5F7;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}
+.mgrid small{font-size:12px;color:#6b5a63}
+.lrow{display:flex;flex-direction:column;padding:12px 2px;border-bottom:1px solid #eee3e8;color:inherit;text-decoration:none}
+.lrow:last-child{border-bottom:0}.lrow small{color:#6b5a63;font-size:13px}
+.pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;background:#FFF4D6;color:#7a5a00}.pill.green{background:#E3F5E8;color:#1d6b35}
+.acctbar .linkbtn,.bhead .linkbtn{background:none;border:0;cursor:pointer;font:inherit;font-weight:600;color:var(--plum);padding:4px}
