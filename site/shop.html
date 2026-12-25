@@ -97,6 +97,11 @@ body.has-cart{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .err{color:#B03A48;font-size:14px;min-height:20px}
 .empty{color:var(--muted);text-align:center;padding:30px 0}
 body.hi .shop-head p{letter-spacing:0}
+.pinhint{margin:-4px 0 6px}.pinhint.bad,#locMsg.bad{color:#b3261e;font-weight:600}
+.pinareas{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center;font-size:13px}
+.pinareas button{border:1px solid #d9c9d3;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;color:var(--plum);cursor:pointer}
+.pinareas button.on{background:var(--plum);color:#fff;border-color:var(--plum)}
+.locrow{margin:0 0 12px}.locrow .linkbtn{background:none;border:0;color:var(--plum);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -169,6 +174,8 @@ body.hi .shop-head p{letter-spacing:0}
     <label class="field"><span data-l="en">Pickup address in <span data-cv="name">Bhiwani</span></span><span data-l="hi"><span data-cv="name">भिवानी</span> में पिकअप का पता</span><textarea id="cAddr" rows="2" autocomplete="street-address"></textarea></label>
     <label class="field"><span data-l="en">Area / colony (optional)</span><span data-l="hi">इलाका / कॉलोनी (वैकल्पिक)</span><input id="cArea" maxlength="60"></label>
     <label class="field"><span data-l="en">Pincode</span><span data-l="hi">पिनकोड</span><input id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code"></label>
+    <p class="incl pinhint" id="pinHint"></p><div class="pinareas" id="pinAreas"></div>
+    <div class="locrow"><button class="btn btn-ghost" id="locBtn" type="button" style="font-size:14px;padding:8px 14px"><span>📍 Use my current location</span></button> <button class="linkbtn" id="locRm" type="button" hidden>Remove location</button><p class="incl" id="locMsg"></p></div>
     <label class="field"><span data-l="en">Pickup time</span><span data-l="hi">पिकअप का समय</span>
       <select id="cSlot"></select>
       <small class="incl" style="display:block;margin-top:4px"><span data-l="en">Order online any time, 24 hours. The earliest free pickup slot is shown first.</span><span data-l="hi">ऑनलाइन ऑर्डर 24 घंटे करें। सबसे पहला खाली पिकअप समय ऊपर दिखता है।</span></small></label>
@@ -414,6 +421,7 @@ placeBtn.onclick=async()=>{
   const LB=window.LaarasBook;
   if(!T.items){err.textContent=tx('Please tick at least one item.','कम से कम एक आइटम चुनें।');return}
   if(name.length<2||!/^[6-9]\d{9}$/.test(phone)||addr.length<5||!/^\d{6}$/.test(pin)){err.textContent=tx('Please fill in your name, 10-digit mobile number, address and 6-digit pincode.','कृपया नाम, 10 अंकों का मोबाइल नंबर, पता और 6 अंकों का पिनकोड भरें।');return}
+  {const ap=LB&&LB.addrCheck(pin);if(ap){err.textContent=ap;return}}
   if(!slotV){err.textContent=tx('No pickup slot is free. Please untick the home measurement visit or try later.','कोई पिकअप समय खाली नहीं है।');return}
   if(!LB){err.textContent=tx('Still loading. Please try again in a few seconds.','लोड हो रहा है। कुछ सेकंड बाद फिर कोशिश करें।');return}
   const lines=T.lines.map(([k])=>lineFor(k));
@@ -434,7 +442,7 @@ placeBtn.onclick=async()=>{
     }
     const [dayMs,slot]=slotV.split('|');
     const res=await LB.book({lines,express:T.express,address:{name,line1:addr,landmark:'',area,pincode:pin},measureMethod:T.measure?'fitExpert':'sampleGarment',
-      pickupDay:Number(dayMs),pickupSlot:slot,trialWanted:T.trial,needBy:date||null,note,waOptIn:document.getElementById('waOptin').checked,lang:isHi()?'hi':'en'});
+      pickupDay:Number(dayMs),pickupSlot:slot,geo:LB.geo(),trialWanted:T.trial,needBy:date||null,note,waOptIn:document.getElementById('waOptin').checked,lang:isHi()?'hi':'en'});
     if(!res.done.length)throw new Error(res.failed[0]&&res.failed[0].why||'error');
     // copy for the Google Sheet + admin email (the server already sends the customer's WhatsApp confirmation)
     if(ORDER_ENDPOINT){const slotTxt=document.getElementById('cSlot').selectedOptions[0].textContent;
