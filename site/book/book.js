@@ -153,7 +153,7 @@ function selBill(c) {
   return sel && c ? priceSelection(sel, c, S.draft.studioOnly ? studioPrice(findStyle(sel.styleId), c) : undefined) : null;
 }
 function lineLabel(l, style) {
-  if (l.key === 'style') return styleName(style);
+  if (l.key === 'style') return S.draft.sel && S.draft.sel.designId ? t('designs.base', { style: styleName(style) }) : styleName(style);
   if (l.key === 'lining') return t(`stitch.lining.${l.id}`);
   if (l.key === 'express') return t('stitch.express');
   if (l.key === 'addOn') return styleName(ADD_ONS.find((a) => a.id === l.id));
@@ -186,13 +186,14 @@ function designPage() {
     ${design ? `<div class="dhead">${designPhoto(design)}<div><h1>${esc(design.title)}</h1>${small(`${t('designs.by', { name: design.designerName })} · ${styleName(style)}`)}<p class="price">${esc(t('stitch.fromPrice', { price: rs(style.price + (design.fee || 0)) }))}</p>${small(t('designs.who'))}</div></div>`
     : `<div class="dhead">${pic(style.id, styleName(style))}<div><h1>${esc(styleName(style))}</h1><p class="price">${esc(t('stitch.fromPrice', { price: rs(studioPrice(style, c) ?? style.price) }))}</p>${small(isAlteration ? t('stitch.alterNote') : t('stitch.fabricNote'))}</div></div>`}
     ${pickers}${colours}${extras}${fabric}
-    <div class="pbar"><details class="jcard pdet"><summary><span>${esc(t('pbar.total'))} <small>${esc(t('pbar.details'))} ▾</small></span><b>${full ? rs(full.total) : '—'}</b></summary>${lines}${small(t('pbar.tailorNote'))}</details>
+    <div class="pbar"><details class="jcard pdet"><summary><span>${esc(t('pbar.total'))} <small>${esc(t('pbar.details'))} ▾</small></span><b>${full ? rs(full.total) : '—'}</b></summary>${lines}${design ? whatYouPay(design.designerName) : ''}${small(t('pbar.tailorNote'))}</details>
     ${button(t('stitch.seeTailors'), 'toTailors', { disabled: !bill })}</div>`;
 }
 
 const SORTS = { best: null, price: (a, b) => a.price - b.price, fast: (a, b) => new Date(a.readyDate) - new Date(b.readyDate), near: (a, b) => (a.km || 0) - (b.km || 0) };
 function tailorCard(o, top, c) {
-  const full = customerTotal({ orderValue: o.price, fees: c.fees }).total;
+  const dz = S.draft.sel && S.draft.sel.designId ? S.draft.design : null;
+  const full = customerTotal({ orderValue: o.price, fees: c.fees, designFee: dz ? dz.fee || 0 : 0 }).total; // each tailor's full price for this design (app 19 Dec 2026)
   const late = lateForNeedBy(o.readyDate, S.draft.needBy);
   const tags = o.isStudio ? [t('tl.tagAlways'), t('tl.tagCatalogue')]
     : [o.rating ? `★ ${o.rating}` : null, t('tl.orders', { n: o.orders || 0 }), t(`type.${o.tailorType}`, { defaultValue: '' }), o.km != null ? `${o.km} km` : null].filter(Boolean);
@@ -216,7 +217,7 @@ function tailorsPage() {
     <div class="strip"><b>${esc(styleName(style))}</b><a href="#/design" class="linkbtn">${esc(t('tl.change'))}</a></div>
     <label class="jfield"><span class="jflabel">${esc(t('needby.title'))}</span><input type="date" data-bind="needBy" value="${esc(S.draft.needBy || '')}" min="${new Date().toISOString().slice(0, 10)}"></label>
     <div class="jchips">${Object.keys(SORTS).map((k) => chip(S.sort === k, 'sort', k, t(`tl.sort.${k}`))).join('')}</div>
-    ${design ? card(small(t('designs.whoTailors', { fee: rs(design.fee) })), 'gold') : ''}${none ? small(`ⓘ ${t('tl.none')}`) : ''}
+    ${design ? card(small(t('designs.whoTailors', { fee: rs(design.fee), name: design.designerName || '' })), 'gold') : ''}${none ? small(`ⓘ ${t('tl.none')}`) : ''}
     ${m.instant.length ? label(t('tl.instant')) : ''}${sorted(m.instant).map((o, i) => tailorCard(o, i === 0, c)).join('')}
     ${m.studio ? tailorCard(m.studio, !m.instant.length, c) : ''}
     ${m.checking.length ? label(t('tl.checking')) : ''}${sorted(m.checking).map((o) => tailorCard(o, false, c)).join('')}
@@ -281,7 +282,7 @@ function bookPage() {
       <div class="jrow">${button(words('useLoc'), 'useLoc', { kind: 'secondary', small: true })}${S.draft.geo ? button(words('locRemove'), 'locRemove', { kind: 'secondary', small: true }) : ''}</div>
       ${B.locMsg ? (B.locBad ? red(B.locMsg) : small(B.locMsg)) : ''}
       ${small(t('book.addrSaved'))}${small(t('waupd.bookLine'))}`)}
-    ${card(`${label(t('book.bill'))}${row(`${styleName(style)} · ${opt.name}`, rs(opt.price))}${design ? row(t('designs.feeLine', { name: design.designerName }), rs(designFee)) : ''}${row(t('review.pickupDelivery'), rs(c.fees.pickupDelivery))}
+    ${card(`${label(t('book.bill'))}${row(`${design ? t('designs.base', { style: styleName(style) }) : styleName(style)} · ${opt.name}`, rs(opt.price))}${design ? row(t('designs.feeLine', { name: design.designerName }), rs(designFee)) + whatYouPay(design.designerName) : ''}${row(t('review.pickupDelivery'), rs(c.fees.pickupDelivery))}
       ${!isAlteration ? check(B.trial, 'trial', t('book.trial'), t('book.trialSub')) : ''}
       ${st.method === 'fitExpert' ? row(t('book.fitExpertLine'), t('common.free')) : ''}
       <div class="brow total"><span>${esc(t('book.payAfter'))}</span><b>${rs(bill.total)}</b></div>${small(t('book.inclGst'))}
@@ -434,6 +435,13 @@ function ratePage() {
     ${button(t('rate.submit'), 'rateSend', { disabled: R.busy || !R.tailor || !R.fit })}`;
 }
 // ---------- designer collection (app 71b and the design screen): designs by Laara's designers, stitched only by Laara's Studio or a Premium Partner ----------
+// "What am I paying for?" (app PR 159, Lalit 25 Dec 2026: customers mixed up the design fee and stitching).
+function whatYouPay(name) {
+  const c = cityNow() || {};
+  const rows = [['silai', t('price.whatSilai')], ['design', t('price.whatDesign', { name: name || '' })], ['extras', t('price.whatExtras')],
+    ['pickup', t('price.whatPickup', { fee: rs((c.fees || {}).pickupDelivery || 0) })], ['pay', t('price.whatPay', { pct: c.advancePct ?? 10, min: rs(c.advanceMin || 0) })]];
+  return `<details class="wyp"><summary>ⓘ ${esc(t('price.what'))}</summary>${rows.map(([k, x]) => `<div><b>${esc(t(`price.head.${k}`))}</b>${small(x)}</div>`).join('')}</details>`;
+}
 const designPhoto = (d) => { const u = (d.photos || []).filter(Boolean)[0]; return u ? `<img src="${esc(u)}" alt="${esc(d.title)}" loading="lazy">` : pic(d.styleId, d.title); };
 function designsPage() {
   const list = S.designs;
@@ -450,7 +458,7 @@ function dzPage() {
   return `${backLink('#/designs')}
     <div class="dzpics">${photos.length ? photos.map((u) => `<img src="${esc(u)}" alt="${esc(d.title)}" loading="lazy">`).join('') : pic(style.id, d.title)}</div>
     <h1>${esc(d.title)}</h1>${small(`${t('designs.by', { name: d.designerName || '' })} · ${styleName(style)}`)}${d.details ? p(d.details) : ''}
-    ${card(`${style.price != null ? row(t('designs.base', { style: styleName(style) }), rs(style.price)) : ''}${row(t('designs.fee'), rs(d.fee))}${from ? `<div class="brow total"><span>${esc(t('designs.from'))}</span><b>${rs(from)}</b></div>` : ''}${small(t('designs.feeNote'))}`)}
+    ${card(`${from ? `<div class="brow total first"><span>${esc(t('designs.from'))}</span><b>${esc(t('stitch.fromPrice', { price: rs(from) }))}</b></div>` : ''}${style.price != null ? row(t('designs.base', { style: styleName(style) }), rs(style.price), 'muted') : ''}${row(t('designs.feeLine', { name: d.designerName || '' }), rs(d.fee), 'muted')}${small(t('designs.feeNote'))}${whatYouPay(d.designerName)}`)}
     ${card(small(t('designs.who')), 'gold')}
     ${button(t('designs.stitch'), 'stitchDesign')}`;
 }
