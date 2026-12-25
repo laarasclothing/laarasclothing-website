@@ -85,6 +85,8 @@ const S = {
 };
 function freshCq() { return { garment: 'lehenga', occasion: null, level: null, handwork: [], description: '', budget: '', event: '', files: [], tried: false, busy: false, err: '', sent: null }; }
 function loadDraft() { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null') || {}; } catch (e) { return {}; } }
+/** Duplicate-order guard (app PR 162): bookOrder returns the first order again for a repeated bookKey. */
+const newBookKey = () => `w${(crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^a-zA-Z0-9]/g, '').slice(0, 30)}`;
 const saveDraft = () => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(S.draft)); } catch (e) { /* private mode */ } };
 function cityNow() {
   const id = (window.LAARAS_CITY && window.LAARAS_CITY.id) || Object.keys(STATIC_CITIES)[0];
@@ -258,6 +260,7 @@ function bookPage() {
   if (!opt || !style || !c) return goHome();
   const head = `${backLink('#/tailors')}${steps(3)}${card(`${label(t('mix.confirmTitle'))}${row(styleName(style), rs(opt.price))}${small(opt.name)}`)}`;
   if (!S.user) return head + loginBox();
+  if (!S.draft.bookKey) { S.draft.bookKey = newBookKey(); saveDraft(); } // one key per confirm screen: retries and double taps reuse it, so the server books once
   const B = S.book;
   const st = bookState(c);
   const isAlteration = style.group === 'alteration';
@@ -988,6 +991,8 @@ async function placeBooking() {
   const B = S.book;
   const st = bookState(c);
   if (st.missing.length) { B.tried = true; B.err = ''; render(); return; }
+  if (B.busy) return; // a second tap while the first is still sending
+  if (!S.draft.bookKey) { S.draft.bookKey = newBookKey(); saveDraft(); }
   B.busy = true; B.err = ''; render();
   try {
     const a = B.addr;
@@ -999,10 +1004,12 @@ async function placeBooking() {
       address: a, sel: S.draft.sel, option: S.draft.option, measureMethod: st.method, pickupDay: st.day, pickupSlot: st.slot,
       measurementProfileId: st.method === 'saved' ? (S.profiles[0] && S.profiles[0].id) || null : null,
       trialWanted: isAlteration ? true : B.trial, autoMoveOk: B.autoMove, geo: S.draft.geo || null, fabric: S.draft.fabric || null, needBy: S.draft.needBy || null,
+      bookKey: S.draft.bookKey,
       ...(S.draft.sel.designId ? { fabricSource: B.fabricSource === 'own' ? 'own' : 'laaras' } : {}),
     });
     const wasDesign = !!S.draft.sel.designId;
     S.draft = {}; saveDraft(); B.busy = false; B.tried = false;
+    history.replaceState(null, '', location.pathname + location.search); // Back must not land on the confirm screen again
     go(wasDesign ? `#/order/${r.orderId}` : `#/booked/${r.orderId}`); // a design order opens with its Pay advance button, as in the app
   } catch (e) {
     const msg = String((e && e.message) || '');
