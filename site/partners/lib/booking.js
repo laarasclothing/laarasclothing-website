@@ -50,7 +50,7 @@ export function matchTailors(sel, tailors, city, geo, now = new Date()) {
     .filter(({ t, bill }) => typeLimitProblems(t, { orderValue: bill.total, isAlteration: style.group === 'alteration' }, city.tailorLimits).length === 0)
     .map(({ t, bill, km }) => ({
       tailorUid: t.uid, name: t.name, area: t.area, tailorType: t.tailorType, level: t.level, premium: !!t.premium, rating: t.rating ?? null, orders: t.orders ?? 0,
-      onTimePct: t.onTimePct ?? null, km: Math.round(km * 10) / 10, price: bill.total, readyDate: readyDateFor(t, style.group, now).toISOString(),
+      onTimePct: t.onTimePct ?? null, km: Math.round(km * 10) / 10, price: bill.total, lines: bill.lines, qty: bill.qty, readyDate: readyDateFor(t, style.group, now).toISOString(),
       instant: !!t.autoAccept, workPhotos: t.workPhotoUrls || [],
     }))
     .sort((a, b) => rankScore(b) - rankScore(a));
@@ -65,7 +65,7 @@ export function studioOption(sel, city, now = new Date()) {
   const d = new Date(now);
   d.setDate(d.getDate() + (city.studioReadyDays ?? 4));
   d.setHours(18, 0, 0, 0);
-  return { tailorUid: city.studio.uid, name: city.studio.name, isStudio: true, instant: true, price: bill.total, readyDate: d.toISOString() };
+  return { tailorUid: city.studio.uid, name: city.studio.name, isStudio: true, instant: true, price: bill.total, lines: bill.lines, qty: bill.qty, readyDate: d.toISOString() };
 }
 
 /** Start of a pickup slot like '10-12' on a day (ms). */
