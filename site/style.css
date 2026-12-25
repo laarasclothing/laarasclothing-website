@@ -149,3 +149,8 @@ body:not(.city-soon) [data-city-show="soon"]{display:none!important}
 body.city-soon [data-city-show="live"]{display:none!important}
 .soon-banner{background:#fff4dc;border-bottom:1px solid #e8d3a0;padding:12px 0;font-size:15px}
 .soon-banner .btn{display:inline-block;margin:6px 0 0;padding:7px 16px;font-size:14px;background:var(--plum);color:#fff;border-radius:20px;text-decoration:none}
+
+/* app launching soon strip (every page) */
+.app-soon{background:var(--plum);border-bottom:2px solid var(--gold);color:#fff;font-size:14px;line-height:1.45}
+.app-soon .wrap{display:flex;gap:8px;align-items:center;justify-content:center;padding-top:8px;padding-bottom:8px;text-align:center}
+.app-soon b{color:var(--gold)}
