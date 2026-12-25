@@ -1,0 +1,72 @@
+/* Customer booking (/book/): the app's stitching screens 71–75, My orders and tracking. Builds on partners.css. */
+main.book .wrap.narrow{max-width:760px}
+.book .bhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.book .linkbtn{font-weight:600;color:var(--plum);text-decoration:none}
+.book .back{display:inline-block;margin-bottom:6px;color:var(--plum);text-decoration:none;font-weight:600}
+.book .jchips{margin:10px 0}
+.book .jchips.tabs .jchip{font-weight:600}
+.book .jcard.gold{background:#fff8e8;border-color:#ecd9a6}
+.book .jcard .btn{align-self:flex-start}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.btile{font:inherit;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:3px;cursor:pointer;color:var(--ink)}
+.btile:hover{border-color:var(--plum)}
+.btile img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:var(--rose-soft)}
+.btile b{font-size:13px;line-height:1.25;min-height:32px}
+.btile span{font-size:13px;font-weight:700;color:var(--plum)}
+.dhead{display:flex;gap:14px;align-items:center;margin:8px 0}
+.dhead img{width:140px;height:140px;object-fit:cover;border-radius:14px;flex:none}
+.dhead h1{margin:0!important}
+.dhead .price{margin:4px 0;font-weight:700;color:var(--plum)}
+.drow{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.dtile{font:inherit;flex:none;width:104px;scroll-snap-align:start;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:5px;display:flex;flex-direction:column;gap:2px;cursor:pointer;color:var(--ink)}
+.dtile img{width:92px;height:92px;object-fit:cover;border-radius:10px;background:var(--rose-soft)}
+.dtile b{font-size:12px;line-height:1.2;min-height:29px}
+.dtile span{font-size:12px;font-weight:700;color:var(--plum)}.dtile span.green{color:#1E7D45}
+.dtile.on{border-color:var(--plum);box-shadow:0 0 0 2px var(--plum) inset;background:var(--rose-soft)}
+.swatch{font:inherit;flex:none;width:58px;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink)}
+.swatch span{width:36px;height:36px;border-radius:50%;border:2px solid var(--line)}
+.swatch.on span{border:3px solid var(--plum);box-shadow:0 0 0 2px #fff inset}
+.swatch small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58px}
+.brow{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.brow b{white-space:nowrap}
+.brow.total{border-top:1px solid var(--line);padding-top:8px;font-size:16px}
+.brow.total b{color:var(--plum)}
+.pbar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--cream) 18px);padding-top:14px;padding-bottom:10px}
+.pbar .jcard{margin:0 0 8px}
+.strip{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}
+.tcard{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.tcard.top{border-color:var(--plum)}
+.thead{display:flex;gap:10px;align-items:center}
+.thead>div:nth-child(2){flex:1}
+.tav{width:44px;height:44px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none}
+.tav.gold{background:var(--gold);color:var(--plum)}
+.tprice{text-align:right}.tprice b{display:block;font-size:18px;color:var(--plum)}.tprice small{font-size:11px;color:var(--muted)}
+.tline{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.tline small{font-weight:400;color:var(--muted)}
+.tline .red{color:#C0392B}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12px;background:var(--rose-soft);border-radius:10px;padding:2px 8px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:2px 9px;background:#e3f1ef;color:#1d6b62;margin-left:6px;white-space:nowrap}
+.pill.st-delivered{background:#e5f4ea;color:#1E7D45}.pill.st-cancelled{background:#fbe9e9;color:#C0392B}
+.pill.st-awaiting_tailor,.pill.st-needs_new_tailor{background:#fff4dc;color:var(--gold-deep)}
+.bdone{text-align:center;margin:10px 0 6px}
+.bdone .tick{width:64px;height:64px;border-radius:50%;background:#1E7D45;color:#fff;font-size:32px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
+.bdone .tick.wait{background:var(--gold)}
+.bdone p{margin:2px 0;color:var(--muted)}.bdone .no{font-weight:700;color:var(--plum)}
+.code{font-size:30px;font-weight:700;letter-spacing:.2em;color:var(--plum)}
+.ocard{display:block;text-decoration:none;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
+.ocard>div{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ocard small{color:var(--muted)}
+.track{list-style:none;margin:10px 0;padding:0 0 0 6px;border-left:2px solid var(--line)}
+.track li{position:relative;padding:4px 0 4px 18px;font-size:14px;color:var(--muted)}
+.track li:before{content:'';position:absolute;left:-7px;top:9px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--line)}
+.track li.done{color:var(--ink)}.track li.done:before{background:var(--plum);border-color:var(--plum)}
+.track li.now{color:var(--plum);font-weight:700}.track li.now:before{background:var(--gold);border-color:var(--plum)}
+.jrow{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:520px){.bgrid{grid-template-columns:repeat(2,1fr)}.dhead img{width:110px;height:110px}}
+.pdet{padding:10px 14px!important}
+.pdet summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;font-weight:600}
+.pdet summary::-webkit-details-marker{display:none}
+.pdet summary b{font-size:18px;color:var(--plum)}
+.pdet summary small{font-weight:400;color:var(--muted);font-size:12px}
+.pdet[open] summary{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:4px}

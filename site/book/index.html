@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book stitching online · Laara's Clothing</title><meta name="theme-color" content="#5B2245">
+<meta name="description" content="Choose a style and design, pick your tailor and book a doorstep pickup with Laara's.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Great+Vibes&family=Inter:wght@400;600;700&family=Montserrat:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/partners/partners.css"><link rel="stylesheet" href="/book/book.css"></head><body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/" aria-label="Laara's Clothing by aRu home"><img class="logo" src="/img/logo.png" alt="Laara's Clothing by aRu" width="600" height="244"></a>
+  <nav class="links">
+    <a href="/shop.html"><span data-l="en">Styles &amp; prices</span><span data-l="hi">स्टाइल और कीमतें</span></a>
+    <a href="/book/#/orders"><span data-l="en">My orders</span><span data-l="hi">मेरे ऑर्डर</span></a>
+    <a href="/contact.html"><span data-l="en">Contact</span><span data-l="hi">संपर्क</span></a>
+  </nav>
+  <button class="lang" id="langBtn" type="button">हिंदी</button>
+</div></header>
+<div class="app-soon" role="note"><div class="wrap"><span class="app-soon-ic" aria-hidden="true">📱</span><span data-l="en"><b>Laara's app is launching soon</b> on Android and iPhone. Until then, book here on the website or on WhatsApp.</span><span data-l="hi"><b>लारा'ज़ ऐप जल्द आ रहा है</b> Android और iPhone पर। तब तक यहीं वेबसाइट पर या WhatsApp पर बुक करें।</span></div></div>
+
+<main class="partners join book"><div class="wrap narrow">
+<noscript><p>Please turn on JavaScript to book, or WhatsApp us on +91 62800 80140.</p></noscript>
+<div id="app" aria-live="polite"><p class="muted">Loading…</p></div>
+<div id="recaptcha"></div>
+</div></main>
+<footer><div class="wrap"><div class="cols">
+<div><h4>Contact</h4><ul><li><a href="https://wa.me/916280080140">+91 62800 80140</a> (WhatsApp &amp; phone)</li><li data-city-show="live"><a data-cv-tel href="tel:+918168626495"><span data-cv="managerPhone">+91 81686 26495</span></a> (<span data-cv="managerLabel">Manager, Bhiwani Branch</span>)</li><li><a href="mailto:admin@laarasclothing.in">admin@laarasclothing.in</a></li><li><a href="https://www.instagram.com/laarasclothing/" target="_blank" rel="noopener">Instagram @laarasclothing</a></li><li data-city-show="live"><span data-cv="branch">Laara's Studio (Bhiwani Branch)</span><br><span data-cv="address">Shop No. 98, Huda Market, Sector 13, Bhiwani, Haryana-127021</span> · <a data-cv-maps href="https://www.google.com/maps/search/?api=1&amp;query=Shop+98+Huda+Market+Sector+13+Bhiwani+Haryana+127021" target="_blank" rel="noopener">Directions</a></li></ul></div>
+<div><h4>Policies</h4><ul><li><a href="/shop.html">Styles &amp; prices</a></li><li><a href="/terms.html">Terms &amp; Conditions</a></li><li><a href="/privacy.html">Privacy Policy</a></li><li><a href="/delete-account.html">Delete your account</a></li><li><a href="/refund.html">Refund &amp; Cancellation</a></li><li><a href="/shipping.html">Pickup &amp; Delivery Policy</a></li><li><a href="/contact.html">Contact Us</a></li><li><a href="/studio/" rel="nofollow">Staff's corner</a></li></ul></div>
+</div><div class="legal">© 2026 Laara's Clothing by aRu · LAARAS CLOTHING (OPC) PRIVATE LIMITED (CIN U14101HR2026OPC153550). All rights reserved.</div></div></footer>
+<script>
+(function(){
+  var b=document.body, btn=document.getElementById('langBtn');
+  function set(hi){b.classList.toggle('hi',hi);btn.textContent=hi?'English':'हिंदी';document.documentElement.lang=hi?'hi':'en';try{localStorage.setItem('lang',hi?'hi':'en')}catch(e){};window.dispatchEvent(new Event('laaras:lang'))}
+  var saved=null;try{saved=localStorage.getItem('lang')}catch(e){}
+  set(saved==='hi');
+  btn.addEventListener('click',function(){set(!b.classList.contains('hi'))});
+})();
+</script>
+<script src="/cities.js"></script>
+<script src="/city.js"></script>
+<script type="module" src="/book/book.js"></script>
+</body></html>

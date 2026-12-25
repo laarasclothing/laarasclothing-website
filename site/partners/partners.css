@@ -1,0 +1,92 @@
+/* Partner pages: the hub (/partners/) and the sign-up (/partners/join.html), styled like the app's partner screens. */
+main.partners{padding:28px 0 56px}
+main.partners h1{font-family:var(--serif);font-size:34px;line-height:1.15;color:var(--plum);margin:6px 0 8px}
+main.partners h2{font-size:18px;color:var(--ink);margin:18px 0 8px}
+.city-line{margin:0 0 18px;color:var(--muted)}
+.soon-tag{display:inline-block;background:#fff4dc;border:1px solid #e8d3a0;color:var(--gold-deep);border-radius:20px;padding:2px 10px;font-size:13px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pcard{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.pc-head{display:flex;gap:12px;align-items:center}
+.pc-icon{width:52px;height:52px;border-radius:14px;background:var(--rose-soft);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+.pcard h3{margin:0;font-size:19px}
+.pc-sub{margin:2px 0 0;font-size:13px;color:var(--muted);line-height:1.4}
+.ticks{list-style:none;margin:0;padding:0;font-size:14px;flex:1}
+.ticks li{padding:3px 0 3px 22px;position:relative}
+.ticks li:before{content:'✓';position:absolute;left:0;color:var(--plum);font-weight:700}
+.pc-actions{display:flex;gap:8px;flex-wrap:wrap}
+.pc-actions .btn{padding:10px 18px;font-size:14px}
+.terms-box{margin:18px 0;padding:14px 18px;background:#fff;border:1px solid var(--line);border-radius:14px;font-size:14px;color:var(--muted)}
+.terms-box p{margin:4px 0}
+.signin-box{margin-top:26px;padding:20px;background:var(--rose-soft);border-radius:18px}
+.signin-box h2{margin-top:0}
+@media (max-width:820px){.pgrid{grid-template-columns:1fr}}
+
+/* sign-up form */
+.wrap.narrow{max-width:620px}
+.join h1{font-size:30px}
+.jcard{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;display:flex;flex-direction:column;gap:8px}
+.jcard.hl{background:#fff8e8;border-color:#ecd9a6}
+.jlabel{font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--muted)}
+.jsmall{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+.jsmall.red,.jp.red{color:#C0392B}
+.jsmall.green,.jp.green{color:#1E7D45}
+.jsmall.strong,.jp.strong{font-weight:700;color:var(--ink)}
+.jsmall.green.strong{color:#1E7D45}.jsmall.red.strong{color:#C0392B}
+.jsmall.center{text-align:center}
+.jp{margin:0;font-size:15px}
+.jfield{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.jflabel{font-weight:600;color:var(--ink)}
+.jfield input,.jfield textarea,.jfield select,.jline input{font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%;box-sizing:border-box}
+.jfield input:focus,.jfield textarea:focus,.jfield select:focus,.jline input:focus{outline:none;border-color:var(--plum)}
+.jprefix{display:flex;align-items:center;gap:0;border:1.5px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.jprefix:focus-within{border-color:var(--plum)}
+.jprefix b{padding:0 4px 0 12px;color:var(--muted);font-weight:600}
+.jprefix input{border:0!important;border-radius:0}
+.jradio{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink);cursor:pointer}
+.jradio b{display:block;font-size:15px}.jradio small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.jradio .dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--plum);margin-top:2px;box-sizing:border-box}
+.jradio.on{border-color:var(--plum);background:var(--rose-soft)}
+.jradio.on .dot{background:radial-gradient(var(--plum) 45%,transparent 50%)}
+.jchips{display:flex;flex-wrap:wrap;gap:8px}
+.jchip{font:inherit;font-size:14px;padding:8px 14px;border-radius:20px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.jchip.on{background:var(--plum);border-color:var(--plum);color:#fff}
+.jcheck{display:flex;gap:10px;align-items:flex-start;text-align:left;background:none;border:0;padding:8px 0;font:inherit;font-size:15px;color:var(--ink);cursor:pointer;width:100%}
+.jcheck .box{flex:none;width:22px;height:22px;border:2px solid var(--plum);border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;box-sizing:border-box}
+.jcheck.on .box{background:var(--plum)}
+.jcheck b{display:block;font-weight:600}.jcheck small{display:block;color:var(--muted);font-size:13px}
+.jtoggle{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.jtoggle b{display:block;font-size:15px}.jtoggle small{display:block;color:var(--muted);font-size:13px}
+.jtoggle .sw{flex:none;width:44px;height:26px;border-radius:13px;background:#d9cbd2;position:relative;transition:.15s}
+.jtoggle .sw:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.jtoggle.on .sw{background:var(--plum)}.jtoggle.on .sw:after{left:21px}
+.jphotos{display:flex;flex-wrap:wrap;gap:8px}
+.jthumb{position:relative;width:76px;height:76px;border-radius:10px;background:var(--rose-soft);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.jthumb img{width:100%;height:100%;object-fit:cover}
+.jthumb button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.jadd{border:1.5px dashed var(--plum);color:var(--plum);font-size:26px;cursor:pointer;box-sizing:border-box}
+.jadd input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.spin{width:22px;height:22px;border:3px solid var(--rose);border-top-color:var(--plum);border-radius:50%;animation:jspin .8s linear infinite}
+@keyframes jspin{to{transform:rotate(360deg)}}
+.jbtn{justify-content:center;width:100%;box-sizing:border-box}
+.jbtn.small{width:auto;align-self:flex-start;padding:9px 16px;font-size:14px}
+.jbtn[disabled]{opacity:.55;cursor:default}
+.jrow{display:flex;gap:10px;flex-wrap:wrap}
+.jrow .jbtn{flex:1;width:auto}
+.jfoot{margin:18px 0 6px;display:flex;flex-direction:column;gap:10px}
+.jfoot.jrow{flex-direction:row}
+.jsteps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 8px;font-size:12px;color:var(--muted)}
+.jsteps li{flex:1;border-top:4px solid var(--line);padding-top:6px}
+.jsteps li span{display:none}
+.jsteps li.done{border-color:var(--gold)}
+.jsteps li.now{border-color:var(--plum);color:var(--plum);font-weight:700}
+.jsub{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.jgroup{font-weight:700;color:var(--plum);margin-top:8px}
+.jline{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.jline>div{flex:1}.jline b{display:block;font-weight:500;font-size:14px}.jline small{color:var(--muted);font-size:11px}
+.jline input{width:84px;text-align:center;font-weight:600;padding:8px}
+.jwho{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin-bottom:10px}
+.linkbtn{background:none;border:0;color:var(--plum);font:600 13px var(--sans);cursor:pointer;text-decoration:underline}
+.jcenter{text-align:center;padding-top:8px}
+.jcenter img{max-width:220px;height:auto}
+.muted{color:var(--muted)}
+#recaptcha{height:0}
