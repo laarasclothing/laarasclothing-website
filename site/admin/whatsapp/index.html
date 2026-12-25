@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Connect WhatsApp — Laara's admin</title><meta name="theme-color" content="#5B2245">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+.adm{padding:32px 0 60px}.adm .wrap{max-width:560px}
+.adm h1{font-family:var(--serif);color:var(--plum);font-size:32px;margin:0 0 6px}
+.adm .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+.adm label{display:block;font-weight:600;margin:0 0 6px}
+.adm input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:16px var(--sans);box-sizing:border-box}
+.adm .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.adm .msg{margin-top:12px;color:#B3261E}.adm .ok{color:#1B7F3B}
+.adm dl{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;margin:0}.adm dt{font-weight:600;color:var(--plum)}.adm dd{margin:0;word-break:break-word}
+.adm small{color:var(--muted)}
+</style></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="/"><img class="logo" src="/img/logo.png" alt="Laara's Clothing by aRu" width="600" height="244"></a></div></header>
+<main class="adm"><div class="wrap">
+<h1>Connect WhatsApp</h1>
+<p><small>Admin only. Links Laara's WhatsApp number to our own Meta app so the server can send messages.</small></p>
+<div id="app" class="card">Loading…</div>
+<div id="recaptcha"></div>
+</div></main>
+<div id="fb-root"></div>
+<script>
+window.fbAsyncInit=function(){FB.init({appId:'1032190589364778',autoLogAppEvents:true,xfbml:true,version:'v26.0'});window.__fbReady=true;window.dispatchEvent(new Event('fb-ready'));};
+</script>
+<script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
+<script type="module" src="./wa.js"></script>
+</body></html>
