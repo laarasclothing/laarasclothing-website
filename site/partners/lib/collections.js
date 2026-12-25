@@ -46,6 +46,14 @@ export function cleanDesign(d, designer, cityId) {
   };
 }
 
+// Lalit 25 Dec 2026: a designer's change to a live design (title, details, style, fee, photos) waits for the admin's OK;
+// the design keeps its old version until then. Hiding or showing their own design stays instant.
+export const DESIGN_EDIT_KEYS = ['title', 'details', 'styleId', 'fee', 'photos'];
+/** The changed fields of an edit (empty = nothing that needs approval). */
+export function designEditChanges(old, clean) {
+  return DESIGN_EDIT_KEYS.filter((k) => JSON.stringify(old?.[k] ?? null) !== JSON.stringify(clean?.[k] ?? null));
+}
+
 /** Designs a customer sees in a city: listed, from a listed designer, newest first. */
 export function listedDesigns(designs, cityId, listedDesigners = null) {
   return (designs || [])
