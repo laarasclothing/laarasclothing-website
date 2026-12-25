@@ -19,7 +19,6 @@ import { namesMatch } from './lib/kyc.js';
 import { pinOutsideCity, resolveCity } from './lib/city.js';
 import { SECTIONS, orderableStyles } from './lib/catalogue.js';
 
-const PLAY_URL = 'https://play.google.com/store/apps/details?id=in.laarasclothing.app';
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const fns = getFunctions(app, REGION);
@@ -439,8 +438,7 @@ function riderPage3() {
     + `<div class="jfoot jrow">${button(t('common.back'), 'back', { kind: 'secondary' })}${button(t('rstatus.submit'), 'riderSubmit', { disabled: S.busy })}</div>`;
 }
 function appLinks() {
-  return `<div class="jfoot">${`<a class="btn btn-plum jbtn" href="${PLAY_URL}" target="_blank" rel="noopener">${esc(lang() === 'hi' ? 'Google Play से Laara\'s ऐप लें' : "Get the Laara's app on Google Play")}</a>`}
-    ${small(lang() === 'hi' ? 'ऐप में इसी मोबाइल नंबर से लॉगिन करें। आपकी अर्ज़ी और स्टेटस वहीं दिखेंगे।' : 'Log in to the app with this same mobile number. Your application and its status are there.')}
+  return `<div class="jfoot">${small(lang() === 'hi' ? 'लारा\'ज़ ऐप जल्द आ रहा है। ऐप खुलने पर इसी मोबाइल नंबर से लॉगिन करें: आपकी अर्ज़ी और स्टेटस वहीं दिखेंगे। तब तक हम WhatsApp पर संपर्क करेंगे।' : "Laara's app is launching soon. When it opens, log in with this same mobile number: your application and its status will be there. Until then we reach you on WhatsApp.")}
     <a class="btn btn-ghost jbtn" href="/">${esc(lang() === 'hi' ? 'होम पेज' : 'Home page')}</a></div>`;
 }
 function sentPage() {
