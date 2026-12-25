@@ -130,17 +130,18 @@ body.hi .shop-head p{letter-spacing:0}
 <div class="drawer" id="drawer"><div class="panel" role="dialog" aria-label="Your cart">
   <button class="close" id="closeCart" aria-label="Close">×</button>
   <div id="thanks" hidden>
-    <h2><span data-l="en">Thank you!</span><span data-l="hi">धन्यवाद!</span></h2>
+    <h2><span data-l="en">Booked! Thank you</span><span data-l="hi">बुक हो गया! धन्यवाद</span></h2>
     <div class="box2">
-      <p style="margin:0 0 6px"><span data-l="en">Your order reference</span><span data-l="hi">आपका ऑर्डर नंबर</span></p>
-      <p style="font-size:28px;font-weight:700;color:var(--plum);margin:0" id="tyRef"></p>
+      <p style="margin:0 0 6px"><span data-l="en">Your order number</span><span data-l="hi">आपका ऑर्डर नंबर</span></p>
+      <div id="tyRef" style="font-size:22px;font-weight:700;color:var(--plum)"></div>
       <p class="incl" id="tyTotal"></p>
     </div>
     <p id="tyWhen" style="font-weight:600;color:var(--plum)"></p>
-    <p><span data-l="en">We've received your order. Please press <b>Send</b> in WhatsApp so we can confirm the price and your pickup time. If WhatsApp didn't open, tap below.</span><span data-l="hi">हमें आपका ऑर्डर मिल गया है। कृपया WhatsApp में <b>भेजें</b> दबाएँ ताकि हम कीमत और पिकअप का समय पक्का कर सकें। अगर WhatsApp नहीं खुला तो नीचे टैप करें।</span></p>
-    <a class="btn btn-wa" id="tyWa" href="#" style="width:100%;justify-content:center"><span data-l="en">Send order on WhatsApp</span><span data-l="hi">WhatsApp पर ऑर्डर भेजें</span></a>
+    <p id="tyFail" class="err" hidden></p>
+    <p><span data-l="en">We've sent the booking details to your WhatsApp. Track every order, its pickup and the handover code in My orders. The same orders show in Laara's app when it launches.</span><span data-l="hi">बुकिंग की जानकारी आपके WhatsApp पर भेज दी है। हर ऑर्डर, पिकअप और हैंडओवर कोड "मेरे ऑर्डर" में देखें। Laara's ऐप आने पर यही ऑर्डर वहाँ भी दिखेंगे।</span></p>
+    <a class="btn btn-plum" href="/book/#/orders" style="width:100%;justify-content:center"><span data-l="en">Track in My orders</span><span data-l="hi">मेरे ऑर्डर में देखें</span></a>
     <p class="incl"><span data-l="en">Questions? Call or WhatsApp +91 62800 80140.</span><span data-l="hi">कोई सवाल? +91 62800 80140 पर कॉल या WhatsApp करें।</span></p>
-    <button class="btn btn-ghost" id="tyNew" type="button" style="margin-top:8px"><span data-l="en">Place another order</span><span data-l="hi">एक और ऑर्डर करें</span></button>
+    <button class="btn btn-ghost" id="tyNew" type="button" style="margin-top:8px"><span data-l="en">Book another</span><span data-l="hi">एक और बुक करें</span></button>
   </div>
   <div id="cartView">
   <h2><span data-l="en">Your cart</span><span data-l="hi">आपका कार्ट</span></h2>
@@ -151,7 +152,7 @@ body.hi .shop-head p{letter-spacing:0}
     <p class="note" style="margin:0 0 8px"><span data-l="en">Pickup + delivery <span data-cv="fees.pickupDelivery" data-cv-fmt="rs">₹59</span> on every order.</span><span data-l="hi">हर ऑर्डर पर पिकअप + डिलीवरी <span data-cv="fees.pickupDelivery" data-cv-fmt="rs">₹59</span>।</span></p>
     <label class="radio"><input type="radio" name="dl" value="trial" checked> <span><span data-l="en">Free trial at your door (kacchi stitch)</span><span data-l="hi">घर पर मुफ़्त ट्रायल (कच्ची सिलाई)</span> — ₹0</span></label>
     <label class="radio"><input type="radio" name="dl" value="plain"> <span><span data-l="en">Skip the trial (a later trial costs <span data-cv="fees.repeatTrial" data-cv-fmt="rs">₹49</span>)</span><span data-l="hi">ट्रायल नहीं चाहिए (बाद में ट्रायल <span data-cv="fees.repeatTrial" data-cv-fmt="rs">₹49</span>)</span></span></label>
-    <label class="radio"><input type="checkbox" id="measure"> <span><span data-l="en">Measurement visit at home — free</span><span data-l="hi">घर पर नाप लेने आएँ — मुफ़्त</span></span></label>
+    <label class="radio"><input type="checkbox" id="measure"> <span><span data-l="en">Measurement visit at home (FitXprt) — free</span><span data-l="hi">घर पर नाप लेने आएँ (FitXprt) — मुफ़्त</span><small class="incl" style="display:block"><span data-l="en">Not ticked: hand a well-fitting garment to the rider at pickup and we copy its size.</span><span data-l="hi">टिक नहीं किया: पिकअप पर सही नाप का एक कपड़ा राइडर को दें, हम उसी नाप से सिलेंगे।</span></small></span></label>
     <label class="radio"><input type="checkbox" id="express"> <span><span data-l="en">Express stitching</span><span data-l="hi">एक्सप्रेस सिलाई</span> — +<span data-cv="expressPct">20</span>% (min <span data-cv="expressMin" data-cv-fmt="rs">₹49</span>)</span></label>
   </div>
 
@@ -166,19 +167,28 @@ body.hi .shop-head p{letter-spacing:0}
     <label class="field"><span data-l="en">Your name</span><span data-l="hi">आपका नाम</span><input id="cName" autocomplete="name"></label>
     <label class="field"><span data-l="en">Mobile number</span><span data-l="hi">मोबाइल नंबर</span><input id="cPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13"></label>
     <label class="field"><span data-l="en">Pickup address in <span data-cv="name">Bhiwani</span></span><span data-l="hi"><span data-cv="name">भिवानी</span> में पिकअप का पता</span><textarea id="cAddr" rows="2" autocomplete="street-address"></textarea></label>
+    <label class="field"><span data-l="en">Area / colony (optional)</span><span data-l="hi">इलाका / कॉलोनी (वैकल्पिक)</span><input id="cArea" maxlength="60"></label>
+    <label class="field"><span data-l="en">Pincode</span><span data-l="hi">पिनकोड</span><input id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code"></label>
     <label class="field"><span data-l="en">Pickup time</span><span data-l="hi">पिकअप का समय</span>
-      <select id="cSlot"><option>8 am – 10 am</option><option>10 am – 12 pm</option><option>12 pm – 2 pm</option><option>2 pm – 4 pm</option><option>4 pm – 6 pm</option></select>
-      <small class="incl" style="display:block;margin-top:4px"><span data-l="en">Order online any time, 24 hours. Pickups run 8 am – 6 pm; the earliest free slot is shown first.</span><span data-l="hi">ऑनलाइन ऑर्डर 24 घंटे करें। पिकअप सुबह 8 – शाम 6; सबसे पहला खाली समय ऊपर दिखता है।</span></small></label>
+      <select id="cSlot"></select>
+      <small class="incl" style="display:block;margin-top:4px"><span data-l="en">Order online any time, 24 hours. The earliest free pickup slot is shown first.</span><span data-l="hi">ऑनलाइन ऑर्डर 24 घंटे करें। सबसे पहला खाली पिकअप समय ऊपर दिखता है।</span></small></label>
     <label class="field"><span data-l="en">Need it by (optional)</span><span data-l="hi">कब तक चाहिए (वैकल्पिक)</span><input id="cDate" type="date"></label>
     <label class="field"><span data-l="en">Notes for the tailor (optional)</span><span data-l="hi">दर्ज़ी के लिए नोट (वैकल्पिक)</span><textarea id="cNote" rows="2"></textarea></label>
     <label class="radio" style="align-items:flex-start;font-size:14px"><input type="checkbox" id="waOptin" checked> <span><span data-l="en">Send me order updates on WhatsApp (booking, pickup, ready, delivery) from +91 62800 80140</span><span data-l="hi">मुझे ऑर्डर की जानकारी (बुकिंग, पिकअप, तैयार, डिलीवरी) WhatsApp पर +91 62800 80140 से भेजें</span></span></label>
     <label class="radio" style="align-items:flex-start;font-size:14px"><input type="checkbox" id="mktOptin"> <span><span data-l="en">Also send me new designs and seasonal updates on WhatsApp (you can stop anytime)</span><span data-l="hi">मुझे नए डिज़ाइन और सीज़न की जानकारी भी WhatsApp पर भेजें (कभी भी बंद कर सकते हैं)</span></span></label>
   </div>
+  <div class="box2" id="otpBox" hidden>
+    <h3><span data-l="en">Enter the code</span><span data-l="hi">कोड डालें</span></h3>
+    <p class="note" id="otpSent" style="margin:0 0 8px"></p>
+    <label class="field"><span data-l="en">6-digit code</span><span data-l="hi">6 अंकों का कोड</span><input id="otpCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+    <button class="btn btn-ghost" id="otpSms" type="button" style="font-size:14px;padding:8px 14px"><span data-l="en">Send the code by SMS</span><span data-l="hi">SMS से कोड भेजें</span></button>
+  </div>
+  <div id="recaptcha"></div>
   <div class="err" id="err"></div>
   <button class="btn btn-wa" id="placeBtn" type="button" style="width:100%;justify-content:center;font-size:16px">
-    <span data-l="en">Place order on WhatsApp</span><span data-l="hi">WhatsApp पर ऑर्डर भेजें</span>
+    <span id="placeTxt"><span data-l="en">Book pickup</span><span data-l="hi">पिकअप बुक करें</span></span>
   </button>
-  <p class="incl"><span data-l="en">This opens WhatsApp with your order filled in — just press send. Prices are estimates; we confirm before cutting. No advance for regular stitching.</span><span data-l="hi">WhatsApp पर आपका ऑर्डर लिखा हुआ खुलेगा — बस भेजें दबाएँ। कीमतें अनुमानित हैं; कटिंग से पहले पक्की करेंगे। सामान्य सिलाई पर कोई एडवांस नहीं।</span></p>
+  <p class="incl"><span data-l="en">We send a 6-digit code to your WhatsApp to confirm your number, then book every item with Laara's Studio. Pay on delivery, no advance for regular stitching. Lehenga, bridal and designer pieces are quoted on WhatsApp.</span><span data-l="hi">आपका नंबर पक्का करने के लिए हम आपके WhatsApp पर 6 अंकों का कोड भेजते हैं, फिर हर आइटम Laara's Studio के साथ बुक होता है। भुगतान डिलीवरी पर, सामान्य सिलाई पर कोई एडवांस नहीं। लहंगा, ब्राइडल और डिज़ाइनर कपड़ों की कीमत WhatsApp पर बताई जाती है।</span></p>
   </div>
 </div></div>
 
@@ -204,9 +214,8 @@ body.hi .shop-head p{letter-spacing:0}
 <script>
 {
 const WA='916280080140';
-// Google Apps Script web app URL (orders → Google Sheet + email to admin + WhatsApp via AiSensy). Leave '' to skip.
-// Same order is also saved in the app's database (Admin › Orders › Website), 25 Dec 2026.
-const APP_ORDER_ENDPOINT='https://asia-south1-laaras-clothing.cloudfunctions.net/webOrder';
+// Google Apps Script web app URL: a copy of each booking for the Google Sheet + email to admin. Leave '' to skip.
+// The booking itself is a real app order (shop-book.js → bookOrder), 25 Dec 2026.
 const ORDER_ENDPOINT='https://script.google.com/macros/s/AKfycbwuqvpbsLW93DDf5JDhmf2NPrAgNpFvuQB7rMVkUo4YqwKKIs38XptoPMNUKB2_mm5U/exec';
 const NECK=[['Round neck',0],['V neck',0],['U neck',0],['Square neck',0],['Boat neck',0],['Split neck',0],['Notch neck',0],['Keyhole neck',0],['Sweetheart neck',0],['Angled neck',0],['Zigzag neck',0],['Step neck',0],['Scallop neck',0],['Piping neck',49],['Placket neck',39],['Cutout neck',39],['High neck',39],['Halter neck',39],['Mandarin collar',49],['Overlap neck',49],['Potli button neck',59],['Dori & tassel neck',59],['Contrast patch neck',49],['Strappy neck',49],['Shirt collar',59],['Peter Pan collar',59],['Pintuck neck',59],['Layered neck',59],['Yoke neck',59],['Cowl neck',59]];
 const SLEEVE=[['Sleeveless',0],['Cap sleeve',0],['Elbow sleeve',0],['Three-quarter',0],['Full sleeve',0],['Slit sleeve',29],['Tulip sleeve',39],['Button sleeve',39],['Scalloped sleeve',49],['Cuff sleeve',39],['Cutout sleeve',49],['Tie-up sleeve',49],['Puff sleeve',59],['Bell sleeve',59],['Bishop sleeve',59],['Frill sleeve',59],['Bow sleeve',59],['Pintuck sleeve',59],['Lantern sleeve',79],['Cape sleeve',79]];
@@ -297,10 +306,13 @@ function totals(){
   const trial=(document.querySelector('input[name=dl]:checked')||{}).value!=='plain';
   const measure=document.getElementById('measure').checked, express=document.getElementById('express').checked;
   const C=window.LAARAS_CITY||{},F=C.fees||{},EP=(C.expressPct??20)/100,EM=C.expressMin??49; // the chosen city's fees (city switch, Dec 2026)
-  const exp=express&&sub?Math.max(EM,Math.round(sub*EP)):0;
-  const pickup=F.pickupDelivery??59, dlv=0, meas=0; // flat ₹59 pickup + delivery (26 Nov); trial free; FitXprt visit free (8 Dec 2026)
+  let exp=express&&sub?Math.max(EM,Math.round(sub*EP)):0;
+  // one order per garment, each with its own pickup + delivery fee and express charge, exactly as the app bills (25 Dec 2026)
+  const E=window.LaarasBook&&lines.length?window.LaarasBook.estimate(lines.map(([k])=>lineFor(k)),express):null;
+  const orders=E?Math.max(1,E.count):1;if(E&&express)exp=E.express;
+  const pickup=(F.pickupDelivery??59)*orders, dlv=0, meas=0; // flat ₹59 pickup + delivery (26 Nov); trial free; FitXprt visit free (8 Dec 2026)
   const grand=sub+exp+meas+pickup+dlv; // no offers for now (removed 3 Dec 2026)
-  return {sub,items,quote,lines,trial,measure,express,exp,pickup,dlv,meas,grand:Math.max(0,grand)};
+  return {sub,items,quote,lines,trial,measure,express,exp,pickup,orders,dlv,meas,grand:Math.max(0,grand)};
 }
 function render(){
   document.querySelectorAll('.item').forEach(el=>{const k=el.dataset.k,on=!!cart[k];el.classList.toggle('on',on);
@@ -320,7 +332,7 @@ function render(){
   const row=(a,b,c='')=>`<tr class="${c}"><td>${a}</td><td>${b}</td></tr>`;
   document.getElementById('tot').innerHTML=
     row('Stitching',rs(T.sub))+(T.exp?row('Express (+'+((window.LAARAS_CITY||{}).expressPct??20)+'%)',rs(T.exp)):'')+(T.measure?row('Measurement visit at home','Free'):'')+
-    row('Pickup + delivery',rs(T.pickup))+row(T.trial?'Trial at your door':'Trial skipped',T.trial?'Free':'—')+
+    row(T.orders>1?`Pickup + delivery (${T.orders} orders)`:'Pickup + delivery',rs(T.pickup))+row(T.trial?'Trial at your door':'Trial skipped',T.trial?'Free':'—')+
     row('Estimated total',rs(T.grand),'g');
   document.getElementById('quoteNote').textContent=T.quote?'Lehenga, bridal, sherwani and designer pieces are priced after we see your design.':'';
   save();
@@ -340,70 +352,105 @@ const closeD=()=>{drawer.classList.remove('open');document.body.style.overflow='
 document.getElementById('closeCart').onclick=closeD;
 drawer.addEventListener('click',e=>{if(e.target===drawer)closeD()});
 
-// pickup slots: only slots that start at least 1 hour from now; today's remaining, then tomorrow (10 Dec 2026)
-const SLOTS=[[8,'8 am – 10 am','सुबह 8 – 10'],[10,'10 am – 12 pm','सुबह 10 – दोपहर 12'],[12,'12 pm – 2 pm','दोपहर 12 – 2'],[14,'2 pm – 4 pm','दोपहर 2 – 4'],[16,'4 pm – 6 pm','शाम 4 – 6']];
+// Pickup slots from the city's settings (same as the app): today, tomorrow and the day after, starting 2+ hours from now.
+// A home measurement visit (FitXprt) only offers slots inside visit hours. Value = "dayMs|slotId".
+const slotName=id=>{const [a,b]=id.split('-').map(Number),h=x=>x>12?x-12:x,ap=x=>x<12?'am':'pm';return ap(a)===ap(b)?`${h(a)}–${h(b)} ${ap(b)}`:`${h(a)} ${ap(a)}–${h(b)} ${ap(b)}`};
 function buildSlots(){
   const sel=document.getElementById('cSlot'),hi=document.body.classList.contains('hi'),now=new Date(),opts=[];
-  const fmt=d=>d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
-  for(let day=0;day<2;day++){
-    const d=new Date(now);d.setDate(now.getDate()+day);
-    for(const [h,en,hn] of SLOTS){
-      const start=new Date(d);start.setHours(h,0,0,0);
-      if(start-now<60*60*1000)continue;
-      const lab=day===0?(hi?'आज':'Today'):(hi?'कल':'Tomorrow');
-      opts.push(`${lab} (${fmt(d)}), ${hi?hn:en}`);
+  const LB0=window.LaarasBook,c=(LB0&&LB0.city())||window.LAARAS_CITY||{},ids=c.pickupSlots||['10-12','12-14','14-16','16-18','18-20'];
+  const visit=document.getElementById('measure').checked,LB=window.LaarasBook;
+  const fmt=d=>d.toLocaleDateString(hi?'hi-IN':'en-IN',{weekday:'short',day:'numeric',month:'short'});
+  for(let day=0;day<3;day++){
+    const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+day);
+    for(const id of ids){
+      const start=new Date(d);start.setHours(Number(id.split('-')[0]),0,0,0);
+      if(start-now<2*3600000)continue;
+      if(visit&&LB&&!LB.visitOk(d.getTime(),id))continue;
+      const lab=day===0?(hi?'आज':'Today'):day===1?(hi?'कल':'Tomorrow'):fmt(d);
+      opts.push([`${d.getTime()}|${id}`,`${lab}${day<2?' ('+fmt(d)+')':''}, ${slotName(id)}`]);
     }
   }
   const keep=sel.value;sel.innerHTML='';
-  for(const o of opts){const e=document.createElement('option');e.textContent=o;sel.appendChild(e)}
-  if(opts.includes(keep))sel.value=keep;
+  for(const [v,t] of opts){const e=document.createElement('option');e.value=v;e.textContent=t;sel.appendChild(e)}
+  if(opts.some(o=>o[0]===keep))sel.value=keep;
 }
 buildSlots();setInterval(buildSlots,5*60*1000);
 document.getElementById('openCart').addEventListener('click',buildSlots);
-const placeBtn=document.getElementById('placeBtn');
+document.getElementById('measure').addEventListener('change',buildSlots);
+window.addEventListener('laaras:book-ready',()=>{buildSlots();render()});
+window.addEventListener('laaras:city',buildSlots);
+
+// Booking (25 Dec 2026, Lalit "book like the app"): every cart line becomes a real order with Laara's Studio,
+// after a WhatsApp code confirms the mobile number. Shown in My orders (/book/#/orders), Admin and the app.
+const LIN={blouse:[null,'blouse'],kurti:[null,'kurti'],suit:[null,'kurti','full']};
+function lineFor(k){
+  const f=find(k),s=cart[k],o=optsOf(f.cat,f.it),lt=lnType(f.cat,f.it),designs={};
+  if(has(o,'n'))designs.neck='neck-'+slug(NECK[dv(k,'n')][0]);
+  if(has(o,'s'))designs.sleeve='sleeve-'+slug(SLEEVE[dv(k,'s')][0]);
+  if(has(o,'b'))designs.back='back-'+slug(BACK[dv(k,'b')][0]);
+  return {key:k,name:f.it[0],styleId:f.cat.p+'-'+slug(f.it[0]),designs,lining:lt&&s.l?(LIN[lt]||[])[s.l]||null:null,qty:s.q||1};
+}
+const placeBtn=document.getElementById('placeBtn'),otpBox=document.getElementById('otpBox'),otpCode=document.getElementById('otpCode');
+let otpFor='';
+const isHi=()=>document.body.classList.contains('hi');
+const tx=(en,hi)=>isHi()?hi:en;
+function setBtn(){const t=document.getElementById('placeTxt');t.innerHTML=otpFor?'<span data-l="en">Confirm code and book</span><span data-l="hi">कोड पक्का करें और बुक करें</span>':'<span data-l="en">Book pickup</span><span data-l="hi">पिकअप बुक करें</span>'}
+function busy(on){placeBtn.disabled=on;placeBtn.style.opacity=on?.6:''}
+document.getElementById('cPhone').addEventListener('input',()=>{if(otpFor){otpFor='';otpBox.hidden=true;otpCode.value='';setBtn()}});
+function why(e){const m=String((e&&(e.code||e.message))||e||'');
+  if(/badCode|invalid-verification-code|wrongCode|expired|code-expired/.test(m))return tx('That code is wrong or has expired. Check WhatsApp, or send it again by SMS.','कोड गलत है या उसका समय निकल गया। WhatsApp देखें या SMS से दोबारा भेजें।');
+  if(/tooSoon|too-many|tooMany|resource-exhausted/.test(m))return tx('Too many tries. Please wait a minute and try again.','बहुत बार कोशिश हुई। एक मिनट रुककर फिर कोशिश करें।');
+  if(/visitHours/.test(m))return tx('Home measurement visits are not available at that time. Please pick another slot.','उस समय घर पर नाप की सुविधा नहीं है। कोई दूसरा समय चुनें।');
+  if(/cityNotLive/.test(m))return tx('Booking is not open in this city yet.','इस शहर में अभी बुकिंग शुरू नहीं हुई है।');
+  if(/address|pincode/.test(m))return tx('Please check your address and pincode.','कृपया अपना पता और पिनकोड जाँचें।');
+  return tx('Booking could not be completed. Please try again, or WhatsApp us on +91 62800 80140.','बुकिंग पूरी नहीं हो सकी। फिर कोशिश करें या +91 62800 80140 पर WhatsApp करें।');
+}
+document.getElementById('otpSms').onclick=async()=>{const err=document.getElementById('err');
+  try{busy(true);await window.LaarasBook.sendCode(otpFor,true);document.getElementById('otpSent').textContent=tx('Code sent by SMS to ','SMS से कोड भेजा गया: ')+otpFor;err.textContent=''}catch(e){err.textContent=why(e)}finally{busy(false)}};
 placeBtn.onclick=async()=>{
-  const T=totals(),err=document.getElementById('err');
-  const name=document.getElementById('cName').value.trim(),phone=document.getElementById('cPhone').value.replace(/\D/g,''),
-        addr=document.getElementById('cAddr').value.trim(),slot=document.getElementById('cSlot').value,
-        date=document.getElementById('cDate').value,note=document.getElementById('cNote').value.trim();
-  if(!T.items){err.textContent='Please tick at least one item.';return}
-  if(!name||phone.length<10||!addr){err.textContent='Please fill in your name, 10-digit mobile number and address.';return}
-  err.textContent='';placeBtn.disabled=true;placeBtn.style.opacity=.6;
-  const d=new Date(),pad=n=>String(n).padStart(2,'0');
-  const id='LS-'+pad(d.getDate())+pad(d.getMonth()+1)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
-  const itemLines=T.lines.map(([k,L],i)=>`${i+1}. ${L.name} × ${L.q} — ${L.amt==null?'By quote':(L.from?'from ':'')+rs(L.amt)}`+(L.parts.length?`\n   ${L.parts.join(', ')}`:'')).join('\n');
-  const itemSummary=T.lines.map(([k,L])=>`${L.name} × ${L.q}`).join(', ');
-  const extras=[T.exp?`Express ${rs(T.exp)}`:'',T.measure?'Measurement visit at home (free)':''].filter(Boolean).join('; ')||'None';
-  const delivery=(T.trial?'Free trial at the door':'Trial skipped')+'; pickup + delivery ₹'+(((window.LAARAS_CITY||{}).fees||{}).pickupDelivery??59)+'; city '+((window.LAARAS_CITY||{}).name||{en:'Bhiwani'}).en;
-  const total=rs(T.grand)+(T.quote?' + quote items':'');
-  const waOptin=document.getElementById('waOptin').checked?'yes':'no', mktOptin=document.getElementById('mktOptin').checked?'yes':'no', lang=document.body.classList.contains('hi')?'hi':'en';
-  let m=`*New order — Laara's Studio*\nRef: ${id}\n\n${itemLines}\n\nStitching: ${rs(T.sub)}${T.quote?' + quote items':''}\n`;
-  if(T.exp)m+=`Express: ${rs(T.exp)}\n`;
-  if(T.measure)m+=`Measurement visit at home: free\n`;
-  m+=`${delivery}\n*Estimated total: ${total}*\n\nName: ${name}\nMobile: ${phone}\nAddress: ${addr}\nPickup: ${slot}\n`;
-  if(date)m+=`Need by: ${date}\n`;
-  if(note)m+=`Notes: ${note}\n`;
-  const waUrl=`https://wa.me/${WA}?text=${encodeURIComponent(m)}`;
-  // save a copy (Google Sheet + email to admin + WhatsApp updates if ticked) before opening WhatsApp
-  const body=new URLSearchParams({'bot-field':'',ref:id,name,mobile:phone,address:addr,pickup_slot:slot,need_by:date,notes:note,items:itemLines,item_summary:itemSummary,delivery,extras,estimated_total:total,wa_optin:waOptin,mkt_optin:mktOptin,lang}).toString();
-  {let city='bhiwani';try{city=localStorage.getItem('city')||'bhiwani'}catch(e){}
-   const appBody=body+'&city='+encodeURIComponent(city);
-   try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);
-    await fetch(APP_ORDER_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:appBody,signal:ctl.signal});clearTimeout(t)}catch(e){}}
-  if(ORDER_ENDPOINT){try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);
-    await fetch(ORDER_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:ctl.signal});clearTimeout(t)}catch(e){}}
-  cart={};save();render();
-  document.getElementById('tyRef').textContent=id;
-  document.getElementById('tyTotal').textContent='Estimated total: '+total;
-  document.getElementById('tyWa').href=waUrl;
-  {const hr=new Date().getHours(),hi=document.body.classList.contains('hi');
-   document.getElementById('tyWhen').textContent=(hr>=20||hr<8)
-     ?(hi?'हम सुबह 8 बजे के बाद WhatsApp पर आपका पिकअप पक्का करेंगे।':"We'll confirm your pickup on WhatsApp after 8 am.")
-     :(hi?'हम जल्द ही WhatsApp पर आपका पिकअप पक्का करेंगे।':"We'll confirm your pickup on WhatsApp shortly.");}
-  document.getElementById('cartView').hidden=true;document.getElementById('thanks').hidden=false;
-  document.querySelector('.panel').scrollTop=0;
-  placeBtn.disabled=false;placeBtn.style.opacity='';
-  setTimeout(()=>{location.href=waUrl},600);
+  const T=totals(),err=document.getElementById('err'),v=id=>document.getElementById(id).value.trim();
+  const name=v('cName'),phone=v('cPhone').replace(/\D/g,'').slice(-10),addr=v('cAddr'),area=v('cArea'),pin=v('cPin'),
+        slotV=v('cSlot'),date=v('cDate'),note=v('cNote');
+  const LB=window.LaarasBook;
+  if(!T.items){err.textContent=tx('Please tick at least one item.','कम से कम एक आइटम चुनें।');return}
+  if(name.length<2||!/^[6-9]\d{9}$/.test(phone)||addr.length<5||!/^\d{6}$/.test(pin)){err.textContent=tx('Please fill in your name, 10-digit mobile number, address and 6-digit pincode.','कृपया नाम, 10 अंकों का मोबाइल नंबर, पता और 6 अंकों का पिनकोड भरें।');return}
+  if(!slotV){err.textContent=tx('No pickup slot is free. Please untick the home measurement visit or try later.','कोई पिकअप समय खाली नहीं है।');return}
+  if(!LB){err.textContent=tx('Still loading. Please try again in a few seconds.','लोड हो रहा है। कुछ सेकंड बाद फिर कोशिश करें।');return}
+  const lines=T.lines.map(([k])=>lineFor(k));
+  const probs=LB.check(lines,T.express);
+  if(probs.length){const nm=probs.map(p=>p.split(':').slice(1).join(':')),q=probs.some(p=>p.startsWith('quote:'));
+    err.textContent=q?tx(`Please remove ${nm.join(', ')} from the cart. It is priced after we see your design, so ask for a quote on WhatsApp (+91 62800 80140).`,`कृपया ${nm.join(', ')} कार्ट से हटाएँ। इसकी कीमत डिज़ाइन देखकर बताई जाती है, WhatsApp (+91 62800 80140) पर पूछें।`)
+      :tx(`${nm.join(', ')} can't be booked on its own or with the Studio right now. Please remove it, or WhatsApp us.`,`${nm.join(', ')} अभी अकेले या Studio के साथ बुक नहीं हो सकता। इसे हटाएँ या WhatsApp करें।`);return}
+  err.textContent='';busy(true);
+  try{
+    if(!LB.signedInAs(phone)){
+      if(otpFor!==phone){
+        const via=await LB.sendCode(phone);otpFor=phone;otpBox.hidden=false;otpCode.value='';setBtn();
+        document.getElementById('otpSent').textContent=via==='whatsapp'?tx('We sent a 6-digit code to your WhatsApp on ','हमने आपके WhatsApp पर 6 अंकों का कोड भेजा है: ')+phone:tx('We sent a 6-digit code by SMS to ','हमने SMS से 6 अंकों का कोड भेजा है: ')+phone;
+        otpCode.focus();return}
+      const code=otpCode.value.replace(/\D/g,'');
+      if(code.length!==6){err.textContent=tx('Please enter the 6-digit code.','कृपया 6 अंकों का कोड डालें।');return}
+      await LB.verify(phone,code);
+    }
+    const [dayMs,slot]=slotV.split('|');
+    const res=await LB.book({lines,express:T.express,address:{name,line1:addr,landmark:'',area,pincode:pin},measureMethod:T.measure?'fitExpert':'sampleGarment',
+      pickupDay:Number(dayMs),pickupSlot:slot,trialWanted:T.trial,needBy:date||null,note,waOptIn:document.getElementById('waOptin').checked,lang:isHi()?'hi':'en'});
+    if(!res.done.length)throw new Error(res.failed[0]&&res.failed[0].why||'error');
+    // copy for the Google Sheet + admin email (the server already sends the customer's WhatsApp confirmation)
+    if(ORDER_ENDPOINT){const slotTxt=document.getElementById('cSlot').selectedOptions[0].textContent;
+      const body=new URLSearchParams({'bot-field':'',ref:res.done.map(d=>d.id).join(', '),name,mobile:phone,address:[addr,area,pin].filter(Boolean).join(', '),pickup_slot:slotTxt,need_by:date,notes:note,
+        items:res.done.map((d,i)=>`${i+1}. ${d.name}`).join('\n'),item_summary:res.done.map(d=>d.name).join(', '),delivery:(T.trial?'Free trial':'Trial skipped')+'; booked in app (Studio)',extras:T.measure?'FitXprt visit':'Sample garment',
+        estimated_total:rs(T.grand),wa_optin:'no',mkt_optin:document.getElementById('mktOptin').checked?'yes':'no',lang:isHi()?'hi':'en'}).toString();
+      try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);await fetch(ORDER_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:ctl.signal});clearTimeout(t)}catch(e){}}
+    cart={};save();render();otpFor='';otpBox.hidden=true;setBtn();
+    document.getElementById('tyRef').innerHTML=res.done.map(d=>`<div>${esc(d.name)}: <a href="/book/#/order/${encodeURIComponent(d.id)}">#${esc(d.no||d.id.slice(0,6))}</a></div>`).join('');
+    document.getElementById('tyTotal').textContent=tx('Estimated total: ','अनुमानित कुल: ')+rs(T.grand)+tx(' (pay on delivery)',' (डिलीवरी पर भुगतान)');
+    document.getElementById('tyWhen').textContent=tx('Pickup: ','पिकअप: ')+document.getElementById('cSlot').selectedOptions[0].textContent;
+    document.getElementById('tyFail').hidden=!res.failed.length;document.getElementById('tyFail').textContent=res.failed.length?tx('Not booked: ','बुक नहीं हुआ: ')+res.failed.map(f=>f.name).join(', ')+tx('. Please WhatsApp us for these.','। इनके लिए WhatsApp करें।'):'';
+    document.getElementById('cartView').hidden=true;document.getElementById('thanks').hidden=false;
+    document.querySelector('.panel').scrollTop=0;
+  }catch(e){console.warn('booking',e);err.textContent=why(e)}
+  finally{busy(false)}
 };
 document.getElementById('tyNew').onclick=()=>{document.getElementById('thanks').hidden=true;document.getElementById('cartView').hidden=false;closeD()};
 
@@ -423,5 +470,6 @@ render();
 </script>
 <script src="/cities.js"></script>
 <script src="/city.js"></script>
+<script type="module" src="/shop-book.js"></script>
 </body>
 </html>
