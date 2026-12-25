@@ -185,3 +185,7 @@ table.studios{width:100%;border-collapse:collapse;background:#fff;border:1px sol
   .studios tbody td::before{content:attr(data-h);font-weight:600;color:var(--plum);font-size:13px}
   .studios tfoot td{text-align:left;padding:12px 14px}
 }
+/* Contact page footer: no Contact column (the Our Studios table above already has it) */
+footer .fcols.fcols-3{grid-template-columns:1.6fr 1fr 1fr}
+@media(max-width:900px){footer .fcols.fcols-3{grid-template-columns:1fr 1fr}footer .fcols.fcols-3 .fbrand{grid-column:1/-1}}
+@media(max-width:560px){footer .fcols.fcols-3>div:nth-child(2){grid-column:auto}}
