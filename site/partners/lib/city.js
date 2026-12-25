@@ -70,3 +70,21 @@ export function pinOutsideCity(geo, city) {
   if (!g || !city?.serviceArea?.length) return false;
   return !pointInPolygon(g, city.serviceArea);
 }
+
+/**
+ * Pincodes a city serves (23 Dec 2026, after a Gurugram address was booked in Bhiwani on WhatsApp):
+ * the city's own list `pincodes` (exact pincodes or prefixes, set by admin), else the first 4 digits of the Studio's pincode.
+ */
+export function cityPincodes(city) {
+  if (Array.isArray(city?.pincodes) && city.pincodes.length) return city.pincodes.map(String);
+  const pin = (String(city?.studio?.address || '').match(/\b(\d{6})\b/) || [])[1];
+  return pin ? [pin.slice(0, 4)] : [];
+}
+
+/** True when a pickup address is outside the city: its map pin is outside the service area, or its pincode is not the city's. */
+export function addressOutsideCity(city, { pincode, geo } = {}) {
+  if (geo && pinOutsideCity(geo, city)) return true;
+  const pin = String(pincode || '').replace(/\D/g, '');
+  const ok = cityPincodes(city);
+  return !!(pin && ok.length && !ok.some((p) => pin.startsWith(p)));
+}
