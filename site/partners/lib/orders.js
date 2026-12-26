@@ -96,12 +96,13 @@ export function walkInTotals({ items, advance = 0 }) {
 }
 
 /**
- * Trial with changes (11 Dec 2026, Lalit): the rider takes the garment straight back to the tailor.
+ * Trial with changes (11 Dec 2026, Lalit), or nobody home at a trial or delivery (27 Dec 2026, why: 'notHome'):
+ * the rider takes the garment straight back to the tailor.
  * The return task is given to the same rider; it is done when the tailor confirms the garment is back.
  */
-export function returnTripTask(order, orderId, riderUid, trialTask) {
+export function returnTripTask(order, orderId, riderUid, trialTask, why = 'trial') {
   return {
-    kind: 'returnToTailor', orderId, cityId: order.cityId, orderNo: order.no, garment: order.garment,
+    kind: 'returnToTailor', why, orderId, cityId: order.cityId, orderNo: order.no, garment: order.garment,
     slot: trialTask?.slot || order.trial?.slot || order.pickupSlot, day: trialTask?.day || null,
     area: order.tailorArea || '', tailorName: order.tailorName || '', geo: null,
     status: 'accepted', riderUid,

@@ -24,6 +24,7 @@ import { quoteOptions, canEditQuote } from '../partners/lib/quotes.js';
 import { quotePickupProblems, quoteReadyMs, QUOTE_PICKUP_DAYS } from '../partners/lib/quotePickup.js';
 import { EVENT_BUFFER_DAYS, needsFitExpert } from '../partners/lib/designers.js';
 import { trialOptions, rescheduleProblems, changesLeft, slotStartIst, trialOpen, istDay } from '../partners/lib/trial.js';
+import { visitNeeded, visitSlots, canMoveVisit, FIXABLE_ISSUES } from '../partners/lib/visits.js';
 import { FABRIC_PICK_MAX, fabricVisitFee, optionCost } from '../partners/lib/fabric.js';
 import { cleanIdeaFields, eventCheck, IDEA_OCCASIONS, IDEA_LEVELS, HANDWORK } from '../partners/lib/customIdeas.js';
 import { slotLabel } from '../partners/lib/city.js';
@@ -598,6 +599,26 @@ function quotePage() {
 const LINE_KEYS = { orderValue: 'review.stitching', pickupDelivery: 'review.pickupDelivery', trial: 'review.trial', repeatTrial: 'order.repeatTrial', discount: 'order.discount', designFee: 'designs.fee', fabric: 'fabric.line', fabricVisit: 'fabric.visitLine' };
 const msOf = (v) => (v == null ? null : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds ? v.seconds * 1000 : Date.parse(v) || null);
 const freshOfx = () => ({ sheet: null, day: null, slot: null, issue: { kind: 'fit', text: '', files: [] }, err: '', busy: false });
+// "Choose a time" (27 Dec 2026, same card as the app): a missed trial or delivery, measuring again, the free fit fix.
+function chooseVisitCard(o, c, X) {
+  const v = visitNeeded(o);
+  if (!v || !c.pickupSlots) return '';
+  const measure = v.kind === 'measurement';
+  const lab = (day, sl) => (measure ? visitSlotLabel(sl, visitHours(c, day)) : slotLabel(sl));
+  const w = v.need === 'missed' && measure ? 'missedMeasure' : v.need;
+  if (v.booked && X.sheet !== 'visit') {
+    return card(`<b>${esc(t(`choose.${w}Booked`))}</b>${p(`${fmtDate(v.booked.day)} · ${lab(v.booked.day, v.booked.slot)}`)}${canMoveVisit(v.booked) ? button(t('choose.change'), 'cvChange', { kind: 'secondary', small: true }) : ''}`, 'gold');
+  }
+  const today = istDay(Date.now());
+  const days = [0, 1, 2, 3, 4, 5].map((n) => today + n * 86400000).filter((d) => visitSlots(v.kind, d, c).length);
+  const day = days.includes(X.vDay) ? X.vDay : days[0];
+  const slots = day ? visitSlots(v.kind, day, c) : [];
+  const ready = slots.includes(X.vSlot);
+  return card(`<b>${esc(t(`choose.${w}Title`))}</b>${small(t(`choose.${w}Body`))}
+    <div class="jchips">${days.map((d) => chip(day === d, 'cvDay', d, d === today ? t('book.today') : d === today + 86400000 ? t('book.tomorrow') : fmtDate(d))).join('')}</div>
+    <div class="jchips">${slots.map((sl) => chip(X.vSlot === sl, 'cvSlot', sl, lab(day, sl))).join('')}</div>
+    ${X.vErr ? red(X.vErr) : ''}${button(t('choose.save'), 'cvSave', { disabled: X.busy || !ready })}`, 'gold');
+}
 function orderActions(o) {
   const c = cityNow() || {};
   const X = S.ofx || (S.ofx = freshOfx());
@@ -609,16 +630,18 @@ function orderActions(o) {
   const ap = S.approval;
   const out = [];
   if (o.status === 'cancelled') out.push(card(small(paidOnlineTotal(o) > 0 ? t('ordfix.cancelledRefund', { amount: rs(paidOnlineTotal(o)) }) : t('ordfix.cancelled')), 'gold'));
-  if (o.notHome) out.push(card(small(t('ordfix.missed')), 'gold'));
+  const visit = visitNeeded(o);
+  out.push(chooseVisitCard(o, c, X));
+  if (o.notHome && !(visit && visit.need === 'missed')) out.push(card(small(t('ordfix.missed')), 'gold'));
   if (o.riderEta && Date.now() - o.riderEta.at < 3 * 3600000) out.push(card(`<b>${esc(t('onway.custTitle'))}</b>${p(Date.now() < o.riderEta.etaAt ? t('onway.custBody', { name: o.riderEta.riderName || t('onway.rider'), min: Math.max(1, Math.round((o.riderEta.etaAt - Date.now()) / 60000)) }) : t('onway.custSoon', { name: o.riderEta.riderName || t('onway.rider') }))}`, 'gold'));
   if (ap && ap.status === 'pending' && ap.profile) {
     const vals = Object.entries(ap.profile.values || {}).map(([k, v]) => row(fieldName(k), fieldVal(v))).join('');
     out.push(card(`<b>${esc(t('order.approveTitle'))}</b>${small(t('order.approveBody', { name: ap.fitExpertName || '' }))}${vals}${button(t('order.approve'), 'approveMeas', { disabled: X.busy })}`, 'gold'));
   }
-  if (trialOpen(o)) out.push(`<a class="jcard gold linkcard" href="#/trial/${esc(o.id)}"><b>${esc(t(o.status === 'trial_ready' ? 'trial.kacchiCardTitle' : 'trial.cardTitle', { day: fmtDate(o.trial.day), slot: slotLabel(o.trial.slot) }))}</b>${small(t(o.status === 'trial_ready' ? 'trial.kacchiCardSub' : 'trial.cardSub'))}</a>`);
+  if (trialOpen(o) && !(visit && visit.need === 'missed')) out.push(`<a class="jcard gold linkcard" href="#/trial/${esc(o.id)}"><b>${esc(t(o.status === 'trial_ready' ? 'trial.kacchiCardTitle' : 'trial.cardTitle', { day: fmtDate(o.trial.day), slot: slotLabel(o.trial.slot) }))}</b>${small(t(o.status === 'trial_ready' ? 'trial.kacchiCardSub' : 'trial.cardSub'))}</a>`);
   if (o.fabricConsult) out.push(`<a class="jcard linkcard" href="#/fabric/${esc(o.id)}"><b>${esc(t('fabric.title'))}</b>${small(t(`fabric.status.${o.fabricConsult.status}`))}</a>`);
   if (o.delays && o.delays.length && o.status !== 'delivered') { const d = o.delays[o.delays.length - 1]; out.push(card(`<b>${esc(t('order.delayTitle', { date: fmtDate(o.readyDate) }))}</b>${d.reason ? small(t('order.delayWhy', { reason: d.reason })) : ''}`, 'gold')); }
-  if (o.issue) out.push(card(`<b>${esc(t('ordfix.issueTitle'))}</b>${small(`${t(`ordfix.kind.${o.issue.kind}`)} · ${o.issue.state === 'open' ? t('ordfix.issueOpen') : t('ordfix.issueClosed')}`)}${small(o.issue.text)}`, 'gold'));
+  if (o.issue) out.push(card(`<b>${esc(t('ordfix.issueTitle'))}</b>${small(`${t(`ordfix.kind.${o.issue.kind}`)} · ${o.issue.state !== 'open' ? t(o.issue.fix && o.issue.fix.state === 'done' ? 'choose.fix.done' : 'ordfix.issueClosed') : FIXABLE_ISSUES.includes(o.issue.kind) ? t(`choose.fix.${(o.issue.fix && o.issue.fix.state) || 'choose'}`) : t('ordfix.issueOpen')}`)}${small(o.issue.text)}`, 'gold'));
   if (canChange) {
     out.push(card(`${small(t('ordfix.changeNote', { hours: lockH }))}<div class="jrow">${button(t('ordfix.move'), 'ofxMove', { kind: 'secondary', small: true })}${button(t('ordfix.cancel'), 'ofxCancel', { kind: 'secondary', small: true })}</div>`));
     if (X.sheet === 'move') {
@@ -638,7 +661,7 @@ function orderActions(o) {
     out.push(card(`<b>${esc(t('ordfix.issueTitle'))}</b><div class="jchips">${ISSUE_KINDS.map((k) => chip(I.kind === k, 'ofxKind', k, t(`ordfix.kind.${k}`))).join('')}</div>
       <label class="jfield"><span class="jflabel">${esc(t('ordfix.issueText'))}</span><textarea data-bind="ofx.text" rows="3" maxlength="500">${esc(I.text)}</textarea></label>
       <div class="cqpics">${I.files.map((f, i) => `<span class="cqpic"><img src="${esc(f.url)}" alt=""><button type="button" data-act="ofxRm" data-val="${i}" aria-label="${esc(L('Remove', 'हटाएँ'))}">×</button></span>`).join('')}${I.files.length < 4 ? `<label class="cqadd" aria-label="${esc(L('Add photo', 'फ़ोटो जोड़ें'))}">+<input type="file" accept="image/*" id="ofxFile" hidden></label>` : ''}</div>
-      ${small(t('ordfix.issueHow'))}${X.err ? red(X.err) : ''}${button(t('ordfix.issueSend'), 'ofxIssueSend', { disabled: X.busy || I.text.trim().length < 10 })}`, 'gold'));
+      ${small(t(FIXABLE_ISSUES.includes(I.kind) ? 'ordfix.issueHow' : 'ordfix.issueCall'))}${X.err ? red(X.err) : ''}${button(t('ordfix.issueSend'), 'ofxIssueSend', { disabled: X.busy || I.text.trim().length < 10 })}`, 'gold'));
   }
   return out.join('');
 }
@@ -961,6 +984,19 @@ const ACT = {
   ofxDay: (el) => { S.ofx.day = Number(el.dataset.val); S.ofx.slot = null; render(); },
   ofxSlot: (el) => { S.ofx.slot = el.dataset.val; render(); },
   ofxMoveSave: () => ofxRun(() => call('changePickup', { orderId: S.order.id, day: S.ofx.day || pickupDays()[1], slot: S.ofx.slot })),
+  cvChange: () => { S.ofx.sheet = 'visit'; S.ofx.vDay = null; S.ofx.vSlot = null; S.ofx.vErr = ''; render(); },
+  cvDay: (el) => { S.ofx.vDay = Number(el.dataset.val); S.ofx.vSlot = null; render(); },
+  cvSlot: (el) => { S.ofx.vSlot = el.dataset.val; render(); },
+  cvSave: async () => {
+    const X = S.ofx; const o = S.order; const v = visitNeeded(o);
+    if (!v || X.busy) return;
+    const today = istDay(Date.now());
+    const day = X.vDay || [0, 1, 2, 3, 4, 5].map((n) => today + n * 86400000).find((d) => visitSlots(v.kind, d, cityNow()).length);
+    X.busy = true; X.vErr = ''; render();
+    try { await call('chooseVisit', { orderId: o.id, day, slot: X.vSlot }); X.sheet = null; X.vDay = null; X.vSlot = null; }
+    catch (e) { const k = ['tooLate', 'notNeeded', 'slot'].find((x) => String((e && e.message) || '').includes(x)); X.vErr = k ? t(`choose.problem.${k}`) : t('ordfix.couldNot'); }
+    X.busy = false; render();
+  },
   ofxCancelYes: () => ofxRun(() => call('cancelMyOrder', { orderId: S.order.id, reason: '' })),
   ofxIssue: () => { S.ofx.sheet = 'issue'; S.ofx.issue = { kind: 'fit', text: '', files: [] }; S.ofx.err = ''; render(); },
   ofxKind: (el) => { S.ofx.issue.kind = el.dataset.val; render(); },
