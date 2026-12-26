@@ -14,7 +14,7 @@ export function taskPay(task, rates, prevGeo = null) {
   if (task.byStudioRider) return 0;
   if (task.outcome === 'notHome') return rates.notHome;
   const base = {
-    pickup: rates.stop, delivery: rates.stop, fitCheckDelivery: rates.stop, sample: rates.stop, returnToTailor: rates.stop,
+    pickup: rates.stop, delivery: rates.stop, fitCheckDelivery: rates.stop, sample: rates.stop, returnToTailor: rates.stop, fixPickup: rates.stop, fixReturn: rates.stop,
     trialDelivery: rates.trial, repeatTrial: rates.trial, kacchiTrial: rates.trial,
     measurement: rates.measurement, measurementWithPickup: rates.measurementWithPickup,
   }[task.kind];
