@@ -2,6 +2,7 @@
 import { distanceKm } from './matching.js';
 import { deliveryKind } from './pricing.js';
 import { namesMatch } from './kyc.js';
+import { istDay, slotStartIst } from './trial.js';
 
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
@@ -110,7 +111,7 @@ export const withinMeters = (a, b, m) => distanceKm(a, b) * 1000 <= m;
  * Fit Expert visit was booked); ready_for_pickup → delivery with free trial, 2-minute fit check, or plain.
  */
 export function tasksForOrder(order, status) {
-  const common = { orderId: order.id, cityId: order.cityId, slot: order.pickupSlot, day: order.pickupDay || null, geo: order.customerGeo || null, status: 'offered' };
+  const common = { orderId: order.id, cityId: order.cityId, slot: order.pickupSlot, day: order.pickupDay || null, geo: order.customerGeo || null, geoExact: !!order.geoExact, status: 'offered' };
   if (status === 'confirmed') {
     return [{ ...common, kind: order.measureMethod === 'fitExpert' ? 'measurementWithPickup' : 'pickup', womanFitExpert: order.measureMethod === 'fitExpert' && needsWomanFitExpert(order) }];
   }
@@ -135,12 +136,8 @@ export function isUnclaimed(task, slotStartMs, now, minutes) {
   return task.status === 'offered' && now - slotStartMs >= minutes * 60000;
 }
 
-/** Slot '10-12' on a date → start time in ms (local time). */
-export function slotStart(slotId, day = new Date()) {
-  const d = new Date(day);
-  d.setHours(Number(slotId.split('-')[0]), 0, 0, 0);
-  return d.getTime();
-}
+/** Slot '10-12' on a date → start time in ms, always in Indian time (the server runs in UTC, 26 Dec 2026). */
+export const slotStart = (slotId, day = new Date()) => slotStartIst(istDay(new Date(day).getTime()), slotId);
 
 /** Cash in hand after collecting (PY-03): new tasks pause at the limit. */
 export function cashAfterCollect(cashInHand, amount, limit) {

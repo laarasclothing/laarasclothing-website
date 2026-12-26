@@ -16,10 +16,18 @@ export function customQuoteProblems(q, minBudget) {
 // higher, never more than the price itself.
 export const advanceFor = (price, pct, min = 0) => Math.min(price, Math.max(Math.round((price * pct) / 100), min || 0));
 
-/** What the customer still owes on an order: total (+ charged repeat trials) − paid online − advance. */
+/** Money already received for an order: online, the advance, and cash the rider took at the door (cashPaid, 26 Dec 2026). */
+export const paidSoFar = (order) => (order?.paidOnline || 0) + (order?.advancePaid || 0) + (order?.cashPaid || 0);
+
+/** The part of it Laara's holds and would have to give back on a cancelled order. */
+export const paidOnlineTotal = (order) => (order?.paidOnline || 0) + (order?.advancePaid || 0);
+
+/** What the customer still owes on an order: total (+ charged repeat trials) − everything received. */
 export function amountDue(order) {
+  // Orders delivered for cash before cashPaid was recorded: the rider took the full amount.
+  if (order.status === 'delivered' && order.paidBy === 'cash' && order.cashPaid == null) return 0;
   const repeat = (order.repeatTrials || []).reduce((s, r) => s + (r.customerCharge || 0), 0);
-  const paid = (order.paidOnline || 0) + (order.advancePaid || 0);
+  const paid = paidSoFar(order);
   return Math.max(0, (order.total || 0) + repeat + designPicCharges(order) - paid);
 }
 
@@ -27,13 +35,13 @@ export function amountDue(order) {
 export const toPaise = (rupees) => Math.round(rupees * 100);
 
 /** Designer-design orders (30a, 13 Dec 2026) carry an advance (10% or ₹1,000, whichever is higher) paid right after booking. */
-export const advanceUnpaid = (order) => (order?.advanceDue || 0) > (order?.paidOnline || 0) + (order?.advancePaid || 0);
+export const advanceUnpaid = (order) => order?.status !== 'delivered' && (order?.advanceDue || 0) > paidSoFar(order);
 
 /** Can the customer pay in the app now? The advance any time after booking; otherwise from pickup until delivered, while something is due. */
-export const canPayNow = (order) => order.status !== 'cancelled' && (advanceUnpaid(order) || (order.status !== 'confirmed' && amountDue(order) > 0));
+export const canPayNow = (order) => order.status !== 'cancelled' && (advanceUnpaid(order) || (!BEFORE_PICKUP.includes(order.status) && amountDue(order) > 0));
 
 /** What the Pay button asks for: the rest of the advance first, then the balance. */
-export const payNowAmount = (order) => (advanceUnpaid(order) ? order.advanceDue - (order.paidOnline || 0) - (order.advancePaid || 0) : amountDue(order));
+export const payNowAmount = (order) => (advanceUnpaid(order) ? order.advanceDue - paidSoFar(order) : amountDue(order));
 
 /** Rating update (40): new average over count + 1, one decimal. */
 export function ratingAfter(avg, count, stars) {

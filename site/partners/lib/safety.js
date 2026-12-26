@@ -81,6 +81,13 @@ export function missedCheck(visit, now = Date.now()) {
 /** Google Maps link for a point (shared in alerts). */
 export const mapLink = (g) => (g && Number.isFinite(g.lat) && Number.isFinite(g.lng) ? `https://maps.google.com/?q=${g.lat.toFixed(6)},${g.lng.toFixed(6)}` : '');
 
+/** [lat, lng] from a point saved either way ([lat, lng] or { lat, lng }), or null. */
+export function toPoint(g) {
+  const p = Array.isArray(g) ? { lat: g[0], lng: g[1] } : g;
+  const c = p?.lat != null && p?.lng != null ? cleanGeo(p) : null;
+  return c ? [c.lat, c.lng] : null;
+}
+
 /** A geo point from the phone, cleaned (or null). */
 export function cleanGeo(g) {
   const lat = Number(g?.lat), lng = Number(g?.lng);
