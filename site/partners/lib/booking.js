@@ -4,6 +4,7 @@
 // and books one. Nobody bids, nobody watches a screen.
 import { distanceKm, typeLimitProblems, rankScore } from './matching.js';
 import { findStyle, priceSelection, studioPrice, studioHides } from './catalogue.js';
+import { istDay, slotStartIst } from './trial.js';
 
 export const MEASURE_METHODS = ['saved', 'fitExpert', 'sampleGarment']; // no self-measuring (8 Dec)
 export const ORDER_STATUSES = ['awaiting_tailor', 'needs_new_tailor', 'confirmed', 'picked_up', 'received_at_boutique', 'cutting', 'trial_ready', 'stitching', 'ready_for_pickup', 'out_for_delivery', 'delivered', 'cancelled'];
@@ -23,10 +24,7 @@ export function tailorBase(t, style) {
 export function readyDateFor(t, group, from = new Date()) {
   const perDay = Math.max(1, Math.ceil((t.weeklyLimit || 6) / 6));
   const days = (t.usualDays?.[group] ?? 3) + Math.floor((t.weekCount || 0) / perDay);
-  const d = new Date(from);
-  d.setDate(d.getDate() + days);
-  d.setHours(18, 0, 0, 0);
-  return d;
+  return new Date(istDay(new Date(from).getTime() + days * 86400000) + 18 * 3600000); // 6 pm Indian time
 }
 
 /**
@@ -62,18 +60,12 @@ export function studioOption(sel, city, now = new Date()) {
   if (!city.studio || studioHides(sel.styleId, city)) return null;
   const bill = priceSelection(sel, city, studioPrice(findStyle(sel.styleId), city) ?? undefined);
   if (!bill) return null;
-  const d = new Date(now);
-  d.setDate(d.getDate() + (city.studioReadyDays ?? 4));
-  d.setHours(18, 0, 0, 0);
+  const d = new Date(istDay(new Date(now).getTime() + (city.studioReadyDays ?? 4) * 86400000) + 18 * 3600000); // 6 pm Indian time
   return { tailorUid: city.studio.uid, name: city.studio.name, isStudio: true, instant: true, price: bill.total, lines: bill.lines, qty: bill.qty, readyDate: d.toISOString() };
 }
 
-/** Start of a pickup slot like '10-12' on a day (ms). */
-export function slotStartMs(dayMs, slot) {
-  const d = new Date(dayMs);
-  d.setHours(Number(String(slot).split('-')[0]) || 0, 0, 0, 0);
-  return d.getTime();
-}
+/** Start of a pickup slot like '10-12' on a day (ms). Always Indian time: the server runs in UTC (26 Dec 2026). */
+export const slotStartMs = (dayMs, slot) => slotStartIst(istDay(Number(dayMs)), slot);
 
 /** A tailor who checks each order must answer by: min(now + window, pickup − 1 hour). */
 export function confirmDeadline(createdMs, pickupStartMs, city) {

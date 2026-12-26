@@ -126,7 +126,7 @@ async function bookNow(b) {
       const r = await call('bookOrder', {
         address: b.address, sel: g.sel, option, measureMethod: b.measureMethod, pickupDay: b.pickupDay, pickupSlot: b.pickupSlot,
         measurementProfileId: null, trialWanted: b.trialWanted, autoMoveOk: true,
-        geo: b.geo || null, fabric: b.note ? { note: b.note.slice(0, 200) } : null, needBy: b.needBy || null, bookKey: keys[i],
+        geo: b.geo || null, geoExact: !!b.geo, fabric: b.note ? { note: b.note.slice(0, 200) } : null, needBy: b.needBy || null, bookKey: keys[i],
       });
       done.push({ id: r.orderId, no: r.no, name: g.name });
     } catch (e) { failed.push({ name: g.name, why: String((e && e.message) || 'error') }); }

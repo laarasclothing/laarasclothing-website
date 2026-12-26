@@ -17,12 +17,13 @@ import {
 } from '../partners/lib/catalogue.js';
 import { studioOption, lateForNeedBy } from '../partners/lib/booking.js';
 import { customerTotal } from '../partners/lib/pricing.js';
-import { addressProblems, advanceFor, chatOpen, customQuoteProblems, canPayNow, payNowAmount, advanceUnpaid, canChangeBeforePickup, ISSUE_KINDS } from '../partners/lib/customer.js';
+import { amountDue, paidSoFar, paidOnlineTotal, addressProblems, advanceFor, chatOpen, customQuoteProblems, canPayNow, payNowAmount, advanceUnpaid, canChangeBeforePickup, ISSUE_KINDS } from '../partners/lib/customer.js';
 import { listedDesigns, designFromPrice, canStitchDesign } from '../partners/lib/collections.js';
 import { designQuotes, designFromQuote, FINAL_REPLY_HOURS } from '../partners/lib/designQuotes.js';
 import { quoteOptions, canEditQuote } from '../partners/lib/quotes.js';
-import { EVENT_BUFFER_DAYS } from '../partners/lib/designers.js';
-import { trialOptions, rescheduleProblems, changesLeft, slotStartIst, trialOpen } from '../partners/lib/trial.js';
+import { quotePickupProblems, quoteReadyMs, QUOTE_PICKUP_DAYS } from '../partners/lib/quotePickup.js';
+import { EVENT_BUFFER_DAYS, needsFitExpert } from '../partners/lib/designers.js';
+import { trialOptions, rescheduleProblems, changesLeft, slotStartIst, trialOpen, istDay } from '../partners/lib/trial.js';
 import { FABRIC_PICK_MAX, fabricVisitFee, optionCost } from '../partners/lib/fabric.js';
 import { cleanIdeaFields, eventCheck, IDEA_OCCASIONS, IDEA_LEVELS, HANDWORK } from '../partners/lib/customIdeas.js';
 import { slotLabel } from '../partners/lib/city.js';
@@ -82,7 +83,7 @@ const S = {
   rate: { tailor: 0, fit: null, rider: 0, comment: '', busy: false, done: false, err: '' }, // signed-in customer's profile, pending change request, measurement profiles
   acct: { edit: false, form: null, problems: [], err: '', busy: false, askDelete: false, reason: '' },
   ofx: null, approval: null, trialSel: null, fab: null, reas: null,
-  designs: null, dz: undefined, cq: freshCq(), myQuotes: null, quote: undefined, qPick: null, payBusy: false, payMsg: '',
+  designs: null, dz: undefined, cq: freshCq(), myQuotes: null, quote: undefined, qPick: null, qpk: { edit: false, busy: false, err: '' }, payBusy: false, payMsg: '',
 };
 function freshCq() { return { garment: 'lehenga', occasion: null, level: null, handwork: [], description: '', budget: '', event: '', files: [], tried: false, busy: false, err: '', sent: null }; }
 function loadDraft() { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null') || {}; } catch (e) { return {}; } }
@@ -241,18 +242,37 @@ function loginBox() {
 }
 function pickupDays() { return [0, 1, 2].map((n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d.getTime(); }); }
 const slotOpen = (dayMs, slot) => { const d = new Date(dayMs); d.setHours(Number(slot.split('-')[0]), 0, 0, 0); return d.getTime() - Date.now() >= 2 * 3600000; };
-function bookState(c) {
+function bookState(c, { days = pickupDays(), forced = null } = {}) {
   const B = S.book;
-  const days = pickupDays();
-  const day = B.day || days[1];
-  const method = B.method || (S.profiles.length ? 'saved' : 'fitExpert');
+  const day = days.includes(B.day) ? B.day : days[1];
+  const method = forced || B.method || (S.profiles.length ? 'saved' : 'fitExpert');
   const hrs = visitHours(c, day);
   const slots = (c.pickupSlots || []).filter((s) => slotOpen(day, s) && (method !== 'fitExpert' || slotInHours(s, hrs)));
   const slot = slots.includes(B.slot) ? B.slot : slots[0] || null;
   const addrBad = addressProblems(B.addr);
-  const where = addrBad.includes('pincode') ? null : addressProblem(c, { pincode: B.addr.pincode, geo: S.draft.geo });
+  const where = addrBad.includes('pincode') ? null : addressProblem(c, { pincode: B.addr.pincode, geo: S.draft.geoExact ? S.draft.geo : null });
   const missing = [...addrBad.map((k) => t(`book.miss.${k}`)), ...(!slot ? [t('book.miss.slot')] : []), ...(where ? [words(where, c, { pin: B.addr.pincode })] : [])];
   return { days, day, method, slots, slot, addrBad, missing };
+}
+// The three cards a booking and a quote's pickup details share (26 Dec 2026).
+const measureCard = (st) => card(`${label(t('book.measureTitle'))}
+      ${S.profiles.length ? radio(st.method === 'saved', 'method', 'saved', t('book.saved'), t('book.savedSub', { n: S.profiles.length })) : ''}
+      ${radio(st.method === 'fitExpert', 'method', 'fitExpert', t('book.fitExpert'), t('book.fitExpertSub'))}
+      ${radio(st.method === 'sampleGarment', 'method', 'sampleGarment', t('book.sample'), t('book.sampleSub'))}
+      ${st.method === 'sampleGarment' ? small(t('book.sampleHow')) : ''}${small(t('book.noSelf'))}`);
+const whenCard = (st) => card(`${label(t('book.pickupTitle'))}
+      <div class="jchips">${st.days.map((d, i) => chip(st.day === d, 'day', d, i === 0 ? t('book.today') : i === 1 ? t('book.tomorrow') : fmtDate(d))).join('')}</div>
+      <div class="jchips">${st.slots.map((s) => chip(st.slot === s, 'slot', s, st.method === 'fitExpert' ? visitSlotLabel(s, visitHours(cityNow(), st.day)) : slotLabel(s))).join('')}</div>
+      ${st.slots.length ? '' : small(t('book.noSlots'))}`);
+function addressCard(st) {
+  const B = S.book;
+  const f = (k, lbl, o = {}) => `<label class="jfield"><span class="jflabel">${esc(lbl)}</span><input data-bind="addr.${k}" value="${esc(B.addr[k] || '')}" ${o.inputmode ? `inputmode="${o.inputmode}"` : ''} maxlength="${o.max || 80}" ${o.ac ? `autocomplete="${o.ac}"` : ''}>${B.tried && o.err && st.addrBad.includes(k) ? red(o.err) : ''}</label>`;
+  return card(`${label(t('book.addressTitle'))}
+      ${f('name', t('book.addrName'), { max: 60, err: t('book.errName'), ac: 'name' })}${f('line1', t('book.addrLine1'), { max: 120, err: t('book.errLine1'), ac: 'street-address' })}
+      ${f('landmark', t('book.addrLandmark'))}${f('area', t('book.addrArea'), { max: 60 })}${f('pincode', t('book.addrPin'), { inputmode: 'numeric', max: 6, err: t('book.errPin'), ac: 'postal-code' })}<div id="bkPin"></div>
+      <div class="jrow">${button(words('useLoc'), 'useLoc', { kind: 'secondary', small: true })}${S.draft.geoExact ? button(words('locRemove'), 'locRemove', { kind: 'secondary', small: true }) : ''}</div>
+      ${B.locMsg ? (B.locBad ? red(B.locMsg) : small(B.locMsg)) : ''}
+      ${small(t('book.addrSaved'))}${small(t('waupd.bookLine'))}`);
 }
 function bookPage() {
   const c = cityNow();
@@ -269,23 +289,8 @@ function bookPage() {
   const designFee = design ? design.fee * (S.draft.sel.qty || 1) : 0;
   const bill = customerTotal({ orderValue: opt.price, fees: c.fees, designFee });
   const adv = design ? advanceFor(bill.total, c.advancePct, c.advanceMin) : 0;
-  const f = (k, lbl, o = {}) => `<label class="jfield"><span class="jflabel">${esc(lbl)}</span><input data-bind="addr.${k}" value="${esc(B.addr[k] || '')}" ${o.inputmode ? `inputmode="${o.inputmode}"` : ''} maxlength="${o.max || 80}" ${o.ac ? `autocomplete="${o.ac}"` : ''}>${B.tried && o.err && st.addrBad.includes(k) ? red(o.err) : ''}</label>`;
   return `${head}
-    ${card(`${label(t('book.measureTitle'))}
-      ${radio(st.method === 'saved', 'method', 'saved', t('book.saved'), S.profiles.length ? t('book.savedSub', { n: S.profiles.length }) : t('book.savedNone'))}
-      ${radio(st.method === 'fitExpert', 'method', 'fitExpert', t('book.fitExpert'), t('book.fitExpertSub'))}
-      ${radio(st.method === 'sampleGarment', 'method', 'sampleGarment', t('book.sample'), t('book.sampleSub'))}
-      ${st.method === 'sampleGarment' ? small(t('book.sampleHow')) : ''}${small(t('book.noSelf'))}`)}
-    ${card(`${label(t('book.pickupTitle'))}
-      <div class="jchips">${st.days.map((d, i) => chip(st.day === d, 'day', d, i === 0 ? t('book.today') : i === 1 ? t('book.tomorrow') : fmtDate(d))).join('')}</div>
-      <div class="jchips">${st.slots.map((s) => chip(st.slot === s, 'slot', s, slotLabel(s))).join('')}</div>
-      ${st.slots.length ? '' : small(t('book.noSlots'))}`)}
-    ${card(`${label(t('book.addressTitle'))}
-      ${f('name', t('book.addrName'), { max: 60, err: t('book.errName'), ac: 'name' })}${f('line1', t('book.addrLine1'), { max: 120, err: t('book.errLine1'), ac: 'street-address' })}
-      ${f('landmark', t('book.addrLandmark'))}${f('area', t('book.addrArea'), { max: 60 })}${f('pincode', t('book.addrPin'), { inputmode: 'numeric', max: 6, err: t('book.errPin'), ac: 'postal-code' })}<div id="bkPin"></div>
-      <div class="jrow">${button(words('useLoc'), 'useLoc', { kind: 'secondary', small: true })}${S.draft.geo ? button(words('locRemove'), 'locRemove', { kind: 'secondary', small: true }) : ''}</div>
-      ${B.locMsg ? (B.locBad ? red(B.locMsg) : small(B.locMsg)) : ''}
-      ${small(t('book.addrSaved'))}${small(t('waupd.bookLine'))}`)}
+    ${measureCard(st)}${whenCard(st)}${addressCard(st)}
     ${card(`${label(t('book.bill'))}${row(`${design ? t('designs.base', { style: styleName(style) }) : styleName(style)} · ${opt.name}`, rs(opt.price))}${design ? row(t('designs.feeLine', { name: design.designerName }), rs(designFee)) + whatYouPay(design.designerName) : ''}${row(t('review.pickupDelivery'), rs(c.fees.pickupDelivery))}
       ${!isAlteration ? check(B.trial, 'trial', t('book.trial'), t('book.trialSub')) : ''}
       ${st.method === 'fitExpert' ? row(t('book.fitExpertLine'), t('common.free')) : ''}
@@ -403,7 +408,7 @@ function orderPage() {
     ${track}
     ${S.code ? card(`${label(t('booked.code'))}<div class="code">${esc(String(S.code).split('').join(' '))}</div>${small(t('order.codeHelp'))}`) : ''}
     ${card(`${row(t('order.pickupAt', { slot: o.pickupSlot ? slotLabel(o.pickupSlot) : '' }), fmtDate(o.pickupDay || o.createdAt))}${row(L('Ready by', 'तैयार होगा'), fmtDate(o.readyDate))}
-      ${(o.lines || []).map((l) => row(l.key === 'trial' && o.deliveryKind === 'fitCheckDelivery' ? t('review.fitCheck') : t(LINE_KEYS[l.key] || `tl.line.${l.key}`, { defaultValue: l.key }), l.amount === 0 ? t('common.free') : rs(l.amount))).join('')}<div class="brow total"><span>${esc(t('order.total'))}</span><b>${rs(o.total)}</b></div>${(o.paidOnline || 0) + (o.advancePaid || 0) > 0 ? row(t('pay.paid'), rs((o.paidOnline || 0) + (o.advancePaid || 0))) : ''}${small(o.trialSkipped ? t('order.trialSkipped') : t('order.payOnDelivery'))}`)}
+      ${(o.lines || []).map((l) => row(l.key === 'trial' && o.deliveryKind === 'fitCheckDelivery' ? t('review.fitCheck') : t(LINE_KEYS[l.key] || `tl.line.${l.key}`, { defaultValue: l.key }), l.amount === 0 ? t('common.free') : rs(l.amount))).join('')}<div class="brow total"><span>${esc(t('order.total'))}</span><b>${rs(o.total)}</b></div>${paidSoFar(o) > 0 && amountDue(o) > 0 && o.status !== 'cancelled' ? small(t('pay.partPaid', { paid: rs(paidSoFar(o)), left: rs(amountDue(o)) })) : paidSoFar(o) > 0 ? row(t('pay.paid'), rs(paidSoFar(o))) : ''}${small(o.trialSkipped ? t('order.trialSkipped') : t('order.payOnDelivery'))}`)}
     ${canPayNow(o) ? card(`${advanceUnpaid(o) ? `<b>${esc(t('fabric.advanceDue', { amount: rs(o.advanceDue) }))}</b>${small(t('fabric.advanceHeld'))}` : ''}${button(advanceUnpaid(o) ? t('fabric.payAdvance', { amount: rs(payNowAmount(o)) }) : t('pay.now', { amount: payNowAmount(o) }), 'payOrder', { disabled: S.payBusy })}${S.payMsg ? small(S.payMsg, 'center') : ''}`, 'gold') : ''}
     ${(o.status === 'delivered' && !o.rated) || (!o.isStudio && chatOpen(o)) ? `<div class="jrow">${o.status === 'delivered' && !o.rated ? `<a class="btn btn-ghost jbtn" href="#/rate/${esc(o.id)}">${esc(t('myorders.rate', { defaultValue: t('rate.title') }))}</a>` : ''}${!o.isStudio && chatOpen(o) ? `<a class="btn btn-plum jbtn" href="#/chat/${esc(o.id)}">${esc(t('order.chatWith', { defaultValue: t('chat.open') }))}</a>` : ''}</div>` : ''}
     ${card(`${small(L('Need help with this order? WhatsApp us with your order number.', 'इस ऑर्डर में मदद चाहिए? ऑर्डर नंबर के साथ WhatsApp करें।'))}<a class="btn btn-wa jbtn small" href="${WA}?text=${encodeURIComponent(`Hi Laara's, about order ${o.no}`)}">WhatsApp</a>`)}
@@ -528,6 +533,36 @@ function customPage() {
     ${Q.tried && problems.length ? red(t('custom.fixThese')) + problems.map((k) => red(`• ${t(`custom.problem.${k}`)}`)).join('') : ''}${Q.err ? red(Q.err) : ''}
     ${send}${mine}`;
 }
+// Pickup details of a quote (26 Dec 2026, same as the app): address, day, slot and how we measure, before the advance.
+const pickupReady = (q, c) => !!q.pickup && !quotePickupProblems(q, q.pickup, c, Date.now(), 1).length;
+const quoteDays = () => Array.from({ length: QUOTE_PICKUP_DAYS }, (_, i) => istDay(Date.now()) + i * 86400000);
+const quoteState = (q, c) => bookState(c, { days: quoteDays(), forced: needsFitExpert(q.card) ? 'fitExpert' : null });
+function quotePickup(q, c) {
+  const K = S.qpk;
+  const x = q.pickup;
+  if (pickupReady(q, c) && !K.edit) {
+    return card(`${label(t('qpick.title'))}<b>${esc(fmtDate(x.day))} · ${esc(x.method === 'fitExpert' ? visitSlotLabel(x.slot, visitHours(c, x.day)) : slotLabel(x.slot))}</b>${small(t(`qpick.method.${x.method}`))}${small([x.address.name, x.address.line1, x.address.landmark, x.address.area, x.address.pincode].filter(Boolean).join(', '))}${button(t('tl.change'), 'qpkEdit', { kind: 'secondary', small: true })}`);
+  }
+  const st = quoteState(q, c);
+  return `${card(`${label(t('qpick.title'))}${small(t('qpick.why'))}`, 'gold')}${needsFitExpert(q.card) ? card(small(t('quote.fitExpertFree'))) : measureCard(st)}${whenCard(st)}${addressCard(st)}
+    ${S.book.tried && st.missing.length ? red(t('book.fillThese', { list: st.missing.join(', ') })) : ''}${K.err ? red(K.err) : ''}${button(t('qpick.save'), 'qpkSave', { disabled: K.busy })}`;
+}
+async function saveQuotePickup() {
+  const q = S.quote; const c = cityNow(); const K = S.qpk;
+  if (!q || !c || K.busy) return;
+  const st = quoteState(q, c);
+  S.book.tried = true; K.err = '';
+  if (st.missing.length) { render(); return; }
+  K.busy = true; render();
+  try {
+    const a = S.book.addr;
+    await call('saveQuotePickup', { quoteId: q.id, address: a, day: st.day, slot: st.slot, method: st.method, measurementProfileId: st.method === 'saved' ? (S.profiles[0] && S.profiles[0].id) || null : null,
+      geo: (S.draft.geoExact && S.draft.geo) || null, geoExact: !!S.draft.geoExact });
+    setDoc(doc(db, 'users', S.user.uid), { name: a.name.trim(), address: a.line1.trim(), landmark: a.landmark.trim(), area: a.area.trim(), pincode: a.pincode.trim() }, { merge: true }).catch(() => {});
+    K.edit = false; S.book.tried = false;
+  } catch (e) { K.err = t(/slotPast|visitHours/.test(String((e && e.message) || '')) ? 'qpick.slotGone' : 'qpick.failed'); }
+  K.busy = false; render();
+}
 function quotePage() {
   if (!S.user) return signInFirst(t('quote.title'), L('Sign in with the same mobile number to see your quote.', 'अपना कोटेशन देखने के लिए उसी मोबाइल नंबर से साइन इन करें।'));
   const q = S.quote;
@@ -555,8 +590,8 @@ function quotePage() {
     ${!q.designerUid && !dzo ? `${label(t('pquote.yourQuotes', { n: options.length, hours: hrs }))}${!options.length ? card(small(t('pquote.waiting', { hours: hrs })), 'gold') : ''}
       ${options.map((o) => radio(!!chosen && chosen.key === o.key, 'qPick', o.key, `${o.isStudio ? t('pquote.studio') : o.name} · ${rs(o.price)}`, `${o.isStudio ? t('pquote.studioSub') : t('pquote.partnerSub')} · ${t('pquote.readyIn', { days: o.days })}${o.notes ? ` · ${o.notes}` : ''}`)).join('')}
       ${small(t('pquote.rule', { hours: hrs }))}` : ''}
-    ${chosen ? `${card(`${dzLines}${row(t('quote.price'), rs(price), 'total')}${row(t('quote.ready'), fmtDate(Date.now() + (chosen.days || 14) * 86400000))}${row(t('quote.advance', { pct: c.advancePct, min: c.advanceMin || 0 }), rs(adv))}${small(t('quote.balance'))}${small(t('quote.receipt'))}`, 'gold')}
-      ${button(`${t('quote.accept')} · ${rs(adv)}`, 'qPay', { disabled: S.payBusy })}${S.payMsg ? small(S.payMsg, 'center') : ''}${button(t('quote.decline'), 'qDecline', { kind: 'secondary' })}` : ''}
+    ${chosen ? `${card(`${dzLines}${row(t('quote.price'), rs(price), 'total')}${row(t('quote.ready'), fmtDate(quoteReadyMs(chosen.days, q.pickup && q.pickup.day)))}${row(t('quote.advance', { pct: c.advancePct, min: c.advanceMin || 0 }), rs(adv))}${small(t('quote.balance'))}${small(t('quote.receipt'))}`, 'gold')}
+      ${quotePickup(q, c)}${pickupReady(q, c) && !S.qpk.edit ? button(`${t('quote.accept')} · ${rs(adv)}`, 'qPay', { disabled: S.payBusy }) : small(t('qpick.first'), 'center')}${S.payMsg ? small(S.payMsg, 'center') : ''}${button(t('quote.decline'), 'qDecline', { kind: 'secondary' })}` : ''}
     ${q.notes ? card(`${small(t('quote.notes'))}${p(q.notes)}`) : ''}`;
 }
 // ---------- order actions (app screen 7 and its sheets): move or cancel before pickup, trial, fit check, problems, fabric, measurements ----------
@@ -573,7 +608,7 @@ function orderActions(o) {
   const canReport = o.status === 'delivered' && !(o.issue && o.issue.state === 'open') && (!delivered || Date.now() - delivered <= fixDays * 86400000);
   const ap = S.approval;
   const out = [];
-  if (o.status === 'cancelled') out.push(card(small(t('ordfix.cancelled')), 'gold'));
+  if (o.status === 'cancelled') out.push(card(small(paidOnlineTotal(o) > 0 ? t('ordfix.cancelledRefund', { amount: rs(paidOnlineTotal(o)) }) : t('ordfix.cancelled')), 'gold'));
   if (o.notHome) out.push(card(small(t('ordfix.missed')), 'gold'));
   if (o.riderEta && Date.now() - o.riderEta.at < 3 * 3600000) out.push(card(`<b>${esc(t('onway.custTitle'))}</b>${p(Date.now() < o.riderEta.etaAt ? t('onway.custBody', { name: o.riderEta.riderName || t('onway.rider'), min: Math.max(1, Math.round((o.riderEta.etaAt - Date.now()) / 60000)) }) : t('onway.custSoon', { name: o.riderEta.riderName || t('onway.rider') }))}`, 'gold'));
   if (ap && ap.status === 'pending' && ap.profile) {
@@ -723,7 +758,7 @@ function render() {
     const el = root.querySelector(`[data-bind="${key}"]`) || document.getElementById(key);
     if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) { try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* date inputs */ } } }
   }
-  if (S.route.page === 'book') pinHint();
+  if (document.getElementById('bkPin')) pinHint();
 }
 window.addEventListener('laaras:lang', () => render());
 window.addEventListener('laaras:city', () => { S.match = null; if (['tailors', 'book'].includes(S.route.page)) location.hash = '#/design'; render(); });
@@ -753,7 +788,7 @@ function onRoute() {
   if (page === 'dz') { S.dzPick = null; S.dzErr = ''; S.dzWantLogin = false; }
   if (page === 'dz' || (page === 'dzreq' && !(S.dz && S.dz.id === S.route.id))) { S.dz = undefined; getDoc(doc(db, 'designs', String(S.route.id))).then((d) => { S.dz = d.exists() ? { id: d.id, ...d.data() } : null; render(); }).catch(() => { S.dz = null; render(); }); }
   if (page === 'custom' && S.user) unsub.push(onSnapshot(query(collection(db, 'customQuotes'), where('customerUid', '==', S.user.uid), orderBy('createdAt', 'desc'), limit(30)), (q) => { S.myQuotes = q.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, () => { S.myQuotes = []; }));
-  if (page === 'quote') { S.quote = undefined; S.qPick = null; if (S.user && S.route.id) unsub.push(onSnapshot(doc(db, 'customQuotes', S.route.id), (d) => { S.quote = d.exists() ? { id: d.id, ...d.data() } : null; render(); }, () => { S.quote = null; render(); })); }
+  if (page === 'quote') { S.quote = undefined; S.qPick = null; S.qpk = { edit: false, busy: false, err: '' }; S.book.tried = false; if (S.user) loadForBooking(); if (S.user && S.route.id) unsub.push(onSnapshot(doc(db, 'customQuotes', S.route.id), (d) => { S.quote = d.exists() ? { id: d.id, ...d.data() } : null; render(); }, () => { S.quote = null; render(); })); }
   render(); window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', onRoute);
@@ -820,7 +855,8 @@ async function openPayment(data) {
     S.payMsg = t('pay.waiting');
   } catch (e) {
     if (w) w.close();
-    S.payMsg = `${t('pay.failedTitle')}${e && e.message ? ` (${e.message})` : ''}`;
+    const m = String((e && e.message) || '');
+    S.payMsg = /paymentsNotSetUp/.test(m) ? `${t('pay.notOpenTitle')}. ${t('pay.notOpenBody')}` : /pickupMissing/.test(m) ? t('qpick.slotGone') : `${t('pay.failedTitle')}. ${t('pay.failedBody')}`;
   }
   S.payBusy = false; render();
 }
@@ -828,10 +864,11 @@ async function loadTailors() {
   const c = cityNow();
   if (!S.draft.sel || !c) return;
   S.match = null; S.matchErr = '';
-  const geo = c.centre ? { lat: c.centre[0] ?? c.centre.lat, lng: c.centre[1] ?? c.centre.lng } : null;
-  S.draft.geo = S.draft.geo || geo; saveDraft();
+  // The city centre only finds nearby tailors. It is never saved as the pickup point: the rider and FitXprt would be
+  // sent there (26 Dec 2026).
+  const geo = S.draft.geoExact ? S.draft.geo : c.centre ? [c.centre[0] ?? c.centre.lat, c.centre[1] ?? c.centre.lng] : null;
   let res;
-  try { res = await call('matchTailors', { sel: S.draft.sel, geo: S.draft.geo, cityId: c.id }); } catch (e) { res = { instant: [], checking: [], studio: null }; S.matchErr = String((e && (e.code || e.message)) || 'error'); }
+  try { res = await call('matchTailors', { sel: S.draft.sel, geo, cityId: c.id }); } catch (e) { res = { instant: [], checking: [], studio: null }; S.matchErr = String((e && (e.code || e.message)) || 'error'); }
   const studio = res.studio || studioOption(S.draft.sel, c);
   S.match = { instant: res.instant || [], checking: res.checking || [], studio };
   if (S.route.page === 'tailors') render();
@@ -847,7 +884,7 @@ async function loadForBooking() {
     const snap = await getDocs(query(collection(db, 'measurementProfiles'), where('ownerUid', '==', S.user.uid)));
     S.profiles = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch (e) { S.profiles = []; }
-  if (S.route.page === 'book') render();
+  if (['book', 'quote'].includes(S.route.page)) render();
 }
 async function loadMe() {
   try { S.me = (await getDoc(doc(db, 'users', S.user.uid))).data() || {}; } catch (e) { S.me = S.me || {}; }
@@ -901,13 +938,13 @@ const ACT = {
   useLoc: async () => {
     S.book.locMsg = words('locBusy'); S.book.locBad = false; render();
     try {
-      S.draft.geo = await locate(); saveDraft();
+      S.draft.geo = await locate(); S.draft.geoExact = true; saveDraft();
       const bad = addressProblem(cityNow(), { geo: S.draft.geo }) === 'geoOutside';
       S.book.locMsg = bad ? words('geoOutside', cityNow()) : words('locOk'); S.book.locBad = bad;
     } catch (e) { S.book.locMsg = words('locNo'); S.book.locBad = true; }
     render();
   },
-  locRemove: () => { S.draft.geo = null; saveDraft(); S.book.locMsg = ''; render(); },
+  locRemove: () => { S.draft.geo = null; S.draft.geoExact = false; saveDraft(); S.book.locMsg = ''; render(); },
   area: (el) => { S.book.addr.area = el.dataset.val; render(); },
   keepTrial: () => { S.book.askSkip = false; S.book.trial = true; render(); },
   skipTrial: () => { S.book.askSkip = false; S.book.trial = false; render(); },
@@ -1009,6 +1046,8 @@ const ACT = {
     const chosen = options.find((o) => o.key === S.qPick) || options[0];
     if (chosen) openPayment({ orderId: null, quoteId: q.id, offerUid: chosen.offerUid || null });
   },
+  qpkEdit: () => { const x = S.quote.pickup; S.qpk.edit = true; Object.assign(S.book, { method: x.method, day: x.day, slot: x.slot, addr: { ...S.book.addr, ...x.address } }); render(); },
+  qpkSave: () => saveQuotePickup(),
   qDecline: async () => { try { await call('declineQuote', { quoteId: S.quote.id }); } catch (e) { /* stays */ } },
   star: (el) => { const [k, n] = el.dataset.val.split(':'); S.rate[k] = Number(n); render(); },
   fit: (el) => { S.rate.fit = el.dataset.val; render(); },
@@ -1068,7 +1107,7 @@ async function placeBooking() {
     const r = await call('bookOrder', {
       address: a, sel: S.draft.sel, option: S.draft.option, measureMethod: st.method, pickupDay: st.day, pickupSlot: st.slot,
       measurementProfileId: st.method === 'saved' ? (S.profiles[0] && S.profiles[0].id) || null : null,
-      trialWanted: isAlteration ? true : B.trial, autoMoveOk: B.autoMove, geo: S.draft.geo || null, fabric: S.draft.fabric || null, needBy: S.draft.needBy || null,
+      trialWanted: isAlteration ? true : B.trial, autoMoveOk: B.autoMove, geo: (S.draft.geoExact && S.draft.geo) || null, geoExact: !!S.draft.geoExact, fabric: S.draft.fabric || null, needBy: S.draft.needBy || null,
       bookKey: S.draft.bookKey,
       ...(S.draft.sel.designId ? { fabricSource: B.fabricSource === 'own' ? 'own' : 'laaras' } : {}),
     });
