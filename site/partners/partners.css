@@ -19,7 +19,13 @@ main.partners h2{font-size:18px;color:var(--ink);margin:18px 0 8px}
 .terms-box p{margin:4px 0}
 .signin-box{margin-top:26px;padding:20px;background:var(--rose-soft);border-radius:18px}
 .signin-box h2{margin-top:0}
-@media (max-width:820px){.pgrid{grid-template-columns:1fr}}
+.sheets-box{margin:18px 0;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:20px;display:grid;grid-template-columns:1fr 1.25fr;gap:24px;align-items:center}
+main.partners .sheets-box h2{margin:0 0 8px;font-family:var(--serif);font-size:26px;line-height:1.2;color:var(--plum)}
+.sheets-box p{margin:0 0 12px;font-size:15px}
+.sheets-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sheets-grid a{text-align:center;font-weight:600;font-size:14px;color:var(--plum);text-decoration:none}
+.sheets-grid img{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block;margin-bottom:6px}
+@media (max-width:820px){.pgrid{grid-template-columns:1fr}.sheets-box{grid-template-columns:1fr;gap:14px;padding:16px}}
 
 /* sign-up form */
 .wrap.narrow{max-width:620px}
