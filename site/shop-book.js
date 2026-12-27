@@ -24,7 +24,17 @@ let recaptcha = null;
 const phone10 = (u) => String((u && u.phoneNumber) || '').replace(/\D/g, '').slice(-10);
 let lastPhone = '';
 
-onAuthStateChanged(auth, (u) => { if (!u) signInAnonymously(auth).catch(() => {}); else if (!cities) loadCities(); });
+// Keeps the header's "Hi NAME · My account" (site/ui.js) in step with sign-in on this page.
+function markSignedIn(u, name) {
+  try {
+    if (u && !u.isAnonymous) {
+      const old = JSON.parse(localStorage.getItem('laaraSignedIn') || 'null') || {};
+      localStorage.setItem('laaraSignedIn', JSON.stringify({ name: name || old.name || '', phone: u.phoneNumber || old.phone || '' }));
+    } else localStorage.removeItem('laaraSignedIn');
+    window.dispatchEvent(new Event('laaras:user'));
+  } catch (e) { /* private mode */ }
+}
+onAuthStateChanged(auth, (u) => { markSignedIn(u); if (!u) signInAnonymously(auth).catch(() => {}); else if (!cities) loadCities(); });
 async function loadCities() {
   try {
     const s = await getDocs(collection(db, 'cities'));
@@ -115,6 +125,7 @@ async function bookNow(b) {
   if (b.measureMethod === 'fitExpert' && !slotInHours(b.pickupSlot, visitHours(c, b.pickupDay))) throw new Error('visitHours');
   const u = auth.currentUser;
   await setDoc(doc(db, 'users', u.uid), { name: b.address.name, address: b.address.line1, landmark: '', area: b.address.area || '', pincode: b.address.pincode, cityId: c.id, language: b.lang === 'en' ? 'en' : 'hi', ...(b.waOptIn != null ? { waOptIn: !!b.waOptIn } : {}) }, { merge: true }).catch(() => {});
+  markSignedIn(u, String(b.address.name || '').trim().split(/\s+/)[0].slice(0, 20));
   const { garments } = selections(b.lines, b.express);
   const keys = keysFor(JSON.stringify([garments.map((g) => g.sel), b.address, b.pickupDay, b.pickupSlot, b.measureMethod]), garments.length);
   const done = [];

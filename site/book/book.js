@@ -832,7 +832,8 @@ async function loadDesigns() {
     const snap = await getDocs(query(collection(db, 'designs'), where('listed', '==', true), limit(300))); // every city's designs: designers are open to all of India (25 Dec 2026)
     const ms = (v) => (v && v.toMillis ? v.toMillis() : v || 0);
     S.designs = listedDesigns(snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) })), c.id);
-  } catch (e) { S.designs = []; }
+    S.designsErr = false;
+  } catch (e) { S.designs = []; S.designsErr = true; } // e.g. asked before the guest sign-in finished: tried again once signed in
   if (S.route.page === 'designs') render();
 }
 // Photos: shrink to at most 1600 px (Storage takes images under 5 MB), as on the partner sign-up.
@@ -912,6 +913,7 @@ async function loadForBooking() {
 }
 async function loadMe() {
   try { S.me = (await getDoc(doc(db, 'users', S.user.uid))).data() || {}; } catch (e) { S.me = S.me || {}; }
+  markSignedIn();
   render();
 }
 async function loadMeasures() {
@@ -923,7 +925,7 @@ async function loadReq() {
   if (S.route.page === 'account') render();
 }
 async function saveMe(patch) {
-  S.me = { ...(S.me || {}), ...patch }; render();
+  S.me = { ...(S.me || {}), ...patch }; markSignedIn(); render();
   try { await setDoc(doc(db, 'users', S.user.uid), patch, { merge: true }); } catch (e) { loadMe(); }
 }
 function watchOrder(id) {
@@ -1238,11 +1240,21 @@ root.addEventListener('keydown', (e) => {
 });
 
 // ---------- start ----------
+// The public pages (site/ui.js) show "Hi NAME · My account" instead of "Customer login" while someone is signed in here.
+const SIGNED = 'laaraSignedIn';
+function markSignedIn() {
+  try {
+    if (S.user) localStorage.setItem(SIGNED, JSON.stringify({ name: String((S.me && S.me.name) || '').trim().split(/\s+/)[0].slice(0, 20), phone: S.user.phone || '' }));
+    else localStorage.removeItem(SIGNED);
+  } catch (e) { /* private mode */ }
+}
 let started = false;
 onAuthStateChanged(auth, (u) => {
-  if (!u) { signInAnonymously(auth).catch(() => {}); S.user = null; if (!started) { started = true; onRoute(); } return; }
+  if (u && ['designs', 'dz'].includes(S.route.page) && (S.designsErr || S.dz === null)) { S.designsErr = false; onRoute(); } // first try ran before sign-in
+  if (!u) { signInAnonymously(auth).catch(() => {}); S.user = null; markSignedIn(); if (!started) { started = true; onRoute(); } return; }
   const wasUser = S.user && S.user.uid;
   S.user = u.isAnonymous ? null : { uid: u.uid, phone: u.phoneNumber ? u.phoneNumber.replace(/^\+91/, '+91 ') : (S.otp.phone ? `+91 ${S.otp.phone}` : '') };
+  markSignedIn();
   if (!S.cities) loadCities();
   if (S.user && (!S.me || wasUser !== S.user.uid)) { S.me = null; loadMe(); }
   if (!started || (S.user && S.user.uid) !== wasUser) { started = true; onRoute(); }

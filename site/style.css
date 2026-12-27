@@ -265,3 +265,4 @@ footer .fcols.fcols-3{grid-template-columns:1.6fr 1fr 1fr}
   .dock.no-go .go{display:none}
   body.has-dock .cartbar{bottom:58px}
 }
+.login-btn.in{background:#fff;color:var(--plum);border:1.5px solid var(--plum);max-width:260px;overflow:hidden;text-overflow:ellipsis}
