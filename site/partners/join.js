@@ -118,6 +118,56 @@ function cityPicker(path, err) {
   return `<label class="jfield"><span class="jflabel">${esc(t('pmeta.chooseCity'))}</span><select data-bind="${path}" data-rerender="1"><option value="">—</option>${list.map((c) => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(cityName(c))}${c.status === 'live' ? '' : ` · ${esc(t('pmeta.soon'))}`}</option>`).join('')}</select>${err ? red(err) : ''}</label>`;
 }
 
+// ---------- selfie, camera only (SelfieBox in the app, 27 Dec 2026) ----------
+function selfieBox(path, need) {
+  const url = get(path);
+  const busy = S.uploading[path];
+  return card(`<p class="jp strong">${esc(t('faces.selfie'))}</p>${small(t('faces.how'))}
+    ${url ? `<img class="jselfie" src="${esc(url)}" alt="${esc(t('faces.selfie'))}">` : ''}
+    ${button(busy ? t('faces.saving') : t(url ? 'faces.again' : 'faces.take'), 'selfie', { kind: url ? 'secondary' : '', small: !!url, disabled: busy, data: `data-path="${path}"` })}
+    ${small(t('faces.who'))}${S.selfieMsg || (need && !url) ? red(S.selfieMsg || t('faces.need')) : ''}`);
+}
+const noCam = () => (lang() === 'hi' ? 'कैमरा नहीं खुला। ब्राउज़र में इस साइट को कैमरे की अनुमति दें। फिर भी न खुले तो अपने फ़ोन पर Chrome में यह पेज खोलें।' : 'The camera did not open. Allow the camera for this site in your browser. If it still does not open, open this page in Chrome on your phone.');
+/** Opens the front camera over the page; resolves to a JPEG blob, or null when closed. */
+async function cameraShot() {
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+  return new Promise((resolve) => {
+    const box = document.createElement('div');
+    box.className = 'jcam'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', t('faces.selfie'));
+    box.innerHTML = `<video autoplay playsinline muted></video><div class="jcamrow"><button type="button" class="btn btn-ghost jbtn" data-c="no">${esc(t('common.cancel'))}</button><button type="button" class="btn btn-plum jbtn" data-c="yes">${esc(t('faces.take'))}</button></div>`;
+    const video = box.querySelector('video');
+    const end = (blob) => { stream.getTracks().forEach((x) => x.stop()); box.remove(); window.removeEventListener('keydown', key); resolve(blob); };
+    const key = (e) => { if (e.key === 'Escape') end(null); };
+    window.addEventListener('keydown', key);
+    box.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-c]');
+      if (!c) return;
+      if (c.dataset.c === 'no') { end(null); return; }
+      if (!video.videoWidth) return; // the picture hasn't started yet
+      const cv = document.createElement('canvas');
+      cv.width = video.videoWidth; cv.height = video.videoHeight;
+      cv.getContext('2d').drawImage(video, 0, 0);
+      cv.toBlob((b) => end(b), 'image/jpeg', 0.85);
+    });
+    video.srcObject = stream;
+    document.body.appendChild(box);
+    box.querySelector('[data-c="yes"]').focus();
+  });
+}
+async function takeSelfie(path) {
+  if (!S.user || S.uploading[path]) return;
+  S.selfieMsg = '';
+  let blob;
+  try { blob = await cameraShot(); } catch (e) { S.selfieMsg = noCam(); render(); return; }
+  if (!blob) { render(); return; }
+  S.uploading[path] = true; render();
+  try {
+    const r = sref(storage, `partners/${S.user.uid}/identity/${Date.now()}.jpg`);
+    await uploadBytes(r, blob, { contentType: 'image/jpeg' });
+    set(path, await getDownloadURL(r), false);
+  } catch (e) { S.selfieMsg = t('faces.failed'); } finally { delete S.uploading[path]; render(); }
+}
+
 // ---------- business type (BusinessForm in the app) ----------
 function businessType(missing) {
   const b = S.d.business || {};
@@ -275,6 +325,7 @@ function tailorMissing() {
     d.cityId && pinOutsideCity(d.geo, CITIES[d.cityId]) && 'pinOutside',
     !identityDone(id) && 'identity',
     needsPan('tailor', d.tailorType) && !isPan(d.pan) && 'pan',
+    !d.selfieUrl && 'selfie',
     ...businessProblems(b, d.pan, d.payout || {}, id),
     !isUpi(d.payout && d.payout.upi) && 'upi',
   ].filter(Boolean);
@@ -307,6 +358,7 @@ function tailorPage1() {
       + cityPicker('cityId', S.tried && !d.cityId ? t('pmeta.pickCity') : '')
       + field(t('ptailor.area'), 'area') + workSpot(missing))
     + card(label(t('ptailor.id')) + idNote(b) + partnerKyc(missing))
+    + selfieBox('selfieUrl', S.tried)
     + businessDetails(missing)
     + card(label(t('ptailor.work')) + photos('workPhotoUrls', 'work', 6) + small(t('ptailor.workSub')))
     + payoutCard(missing, t('ptailor.upiSub'))
@@ -342,7 +394,7 @@ function designerApp() {
 function designerProblems() {
   const d = S.d; const b = d.business || {};
   const biz = businessProblems(b, d.pan, d.payout || {}, d.identity || {});
-  return [...applicationProblems({ ...designerApp(), gstin: b.gstin || '' }), ...biz.filter((k) => k !== 'gstin')];
+  return [...applicationProblems({ ...designerApp(), gstin: b.gstin || '' }), ...(d.selfieUrl ? [] : ['selfie']), ...biz.filter((k) => k !== 'gstin')];
 }
 function designerPage() {
   const d = S.d; const b = d.business || {};
@@ -363,6 +415,7 @@ function designerPage() {
     + card(label(t('pdesigner.portfolio')) + photos('workPhotoUrls', 'work', 6) + small(t('pdesigner.portfolioSub')))
     + card(label(t('pdesigner.offer')) + chips('skills', SKILL_GROUPS.filter((g) => g !== 'alteration').map((g) => ({ value: g, label: t(`cat.${(sectionForGroup(g) || {}).id || g}`) })), true) + small(t('pdesigner.feeNote')))
     + card(label(t('ptailor.id')) + idNote(b) + partnerKyc(problems))
+    + selfieBox('selfieUrl', S.tried)
     + businessDetails(problems)
     + payoutCard(problems, t('pdesigner.upiCheck'))
     + card(label(t('pdesigner.agreement')) + ['a1', 'a2', 'a3', 'a4', 'a5'].map((k) => small(`• ${t(`pdesigner.${k}`)}`)).join(''))
@@ -401,7 +454,7 @@ function riderPage1() {
       panField: field(t('kyc.panLabel'), 'pan', { tf: 'upper', maxlength: 10, rerender: true }),
       manualHtml: `${p(t('identity.photo'))}${photos('documents.aadhaarPhotoUrl', 'identity', 1, true)}${field(t('identity.last4'), 'documents.aadhaarLast4', { tf: 'digits', maxlength: 4, inputmode: 'numeric', hint: t('identity.neverStored') })}`,
     }))
-    + docPhoto('selfieUrl', t('rdocs.selfie'))
+    + selfieBox('documents.selfieUrl', false)
     + (d.vehicle === 'cycle' ? small(`${t('rdocs.licence')} · ${t('rdocs.cycleNote')}`) : docPhoto('licenceUrl', t('rdocs.licence')) + docPhoto('rcUrl', t('rdocs.rc')))
     + card(`<h2>${esc(t('rdocs.police'))}</h2>${small(t('rdocs.policeWhy'))}${photos('policeVerification.fileUrl', 'identity', 1, true)}
       <button type="button" class="jcheck${pv.status === 'helping' ? ' on' : ''}" data-act="policeHelp"><span class="box">${pv.status === 'helping' ? '✓' : ''}</span><span>${esc(t('rdocs.policeHelp'))}</span></button>`)
@@ -599,11 +652,12 @@ const ACT = {
     const w = window.open('about:blank', '_blank'); // opened on the tap itself, so the browser doesn't block it
     K.busy = true; K.msg = ''; render();
     try {
-      const r = await call('kycStart');
+      const r = await call('kycStart', { photo: true }); // the text above the button says the Aadhaar photo is kept too
       if (r.url) { K.started = true; if (w) w.location.href = r.url; else location.href = r.url; } else { if (w) w.close(); if (r.done || r.demo) { K.started = true; K.busy = false; await kycCheck(false); return; } }
     } catch (e) { if (w) w.close(); K.msg = kycErr(e); } finally { K.busy = false; render(); }
   },
   kycCheck: () => kycCheck(false),
+  selfie: (el) => takeSelfie(el.dataset.path),
   kycPan: async () => {
     const K = S.kyc; K.busy = true; K.msg = ''; render();
     try { K.panRes = await call('kycPan', { pan: KYC.pan }); } catch (e) { K.msg = kycErr(e); } finally { K.busy = false; render(); }
