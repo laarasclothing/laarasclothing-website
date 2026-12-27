@@ -20,7 +20,7 @@ for (const f of ['partners.js', 'riders.js', 'kyc.js', 'city.js', 'matching.js',
 writeFileSync(join(lib, 'README.md'), 'Copied from laarasclothing-app/shared by scripts/sync-from-app.mjs. Do not edit here: change the app, then run the script again.\n');
 
 const GROUPS = ['common', 'home2', 'pjoin', 'ptailor', 'pprices', 'pdesigner', 'prider', 'rjoin', 'rdocs', 'rstatus', 'rtrain', 'rule', 'rate',
-  'psent', 'join', 'pbiz', 'kyc', 'identity', 'pmeta', 'payout', 'rproblem', 'pproblem', 'cat', 'login'];
+  'psent', 'join', 'pbiz', 'kyc', 'faces', 'identity', 'pmeta', 'payout', 'rproblem', 'pproblem', 'cat', 'login'];
 const pick = (lang) => {
   const all = JSON.parse(readFileSync(join(app, 'src/i18n/locales', `${lang}.json`), 'utf8'));
   return Object.fromEntries(GROUPS.filter((g) => all[g]).map((g) => [g, all[g]]));

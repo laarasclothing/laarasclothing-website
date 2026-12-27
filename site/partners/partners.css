@@ -91,3 +91,12 @@ main.partners h2{font-size:18px;color:var(--ink);margin:18px 0 8px}
 .muted{color:var(--muted)}
 #recaptcha{height:0}
 .jp.jstrong{font-weight:700}
+
+/* Camera selfie at sign-up (27 Dec 2026) */
+.jselfie{display:block;width:120px;height:150px;object-fit:cover;border-radius:12px;margin:8px 0}
+.jcam{position:fixed;inset:0;z-index:1000;background:#1c0a19;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
+.jcam video{width:100%;max-width:520px;max-height:70vh;object-fit:cover;border-radius:16px;background:#000;transform:scaleX(-1)}
+.jcamrow{display:flex;gap:12px;width:100%;max-width:520px}
+.jcamrow .jbtn{flex:1;margin:0}
+.jcamrow .btn-ghost{background:#fff}
+.jcamrow .btn-plum{border:2px solid #E4C15B}
