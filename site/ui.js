@@ -23,6 +23,19 @@
     '<nav aria-label="Main">'+tab('home','/','Home','होम')+tab('styles','/shop.html','Styles','स्टाइल')+tab('studio','/contact.html','Studio','स्टूडियो')+tab('login','/book/#/account','Login','लॉगिन')+'</nav>';
   if(on==='styles')d.classList.add('no-go');
   B.appendChild(d);B.classList.add('has-dock');
+  /* Signed in on /book/ or the shop (flag saved there): show "Hi NAME · My account" instead of "Customer login". */
+  var esc=function(x){return String(x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var who=function(){try{return JSON.parse(localStorage.getItem('laaraSignedIn')||'null')}catch(e){return null}};
+  var showUser=function(){
+    var u=who(),btn=head&&head.querySelector('.login-btn'),t=d.querySelector('nav a[href="/book/#/account"]');
+    var nm=u&&u.name?esc(u.name):'';
+    if(btn){btn.classList.toggle('in',!!u);btn.innerHTML=btn.querySelector('svg').outerHTML+(u?sp(nm?'Hi '+nm+' · My account':'My account',nm?'नमस्ते '+nm+' · मेरा खाता':'मेरा खाता'):sp('Customer login','ग्राहक लॉगिन'));btn.title=u&&u.phone?u.phone:''}
+    if(t)t.innerHTML=t.querySelector('svg').outerHTML+(u?sp(nm||'Account',nm||'खाता'):sp('Login','लॉगिन'));
+    document.querySelectorAll('footer a[href="/book/#/account"]').forEach(function(a){a.textContent=u?'My account':'Customer login'});
+  };
+  showUser();
+  window.addEventListener('storage',function(e){if(e.key==='laaraSignedIn')showUser()});
+  window.addEventListener('laaras:user',showUser);
   /* Hide the sticky "Start" button while the page's own main button is on screen (one main action at a time). */
   var hero=document.querySelector('[data-hero-cta]');
   if(hero&&'IntersectionObserver' in window){new IntersectionObserver(function(e){d.classList.toggle('hero-in',e[0].isIntersecting)}).observe(hero)}
