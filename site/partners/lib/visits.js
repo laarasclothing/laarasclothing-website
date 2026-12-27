@@ -16,7 +16,7 @@ export const FIXABLE_ISSUES = ['fit', 'stitching'];
 
 // What belongs to one trip only. A second visit must not start with the first rider's times (27 Dec 2026).
 const TRIP_FIELDS = ['id', 'collectedAt', 'waitStartedAt', 'startedAt', 'visit', 'safety', 'leftUnsafe', 'stage', 'pickedAt', 'checkedInAt', 'checkInBy', 'checkInGeo',
-  'acceptedAt', 'releasedAt', 'releasedBy', 'assignedBy', 'noRiderAlerted', 'byStudioRider', 'doneAt', 'pay', 'approved', 'onWayAt', 'etaMin', 'outcome', 'minutesAtDoor', 'cashCollected', 'closedBy'];
+  'acceptedAt', 'releasedAt', 'releasedBy', 'assignedBy', 'noRiderAlerted', 'byStudioRider', 'doneAt', 'pay', 'approved', 'onWayAt', 'onWayLeg', 'etaMin', 'outcome', 'minutesAtDoor', 'cashCollected', 'closedBy'];
 
 /** The next visit after "customer not home": the same job with nothing left over from the first trip. */
 export function retryTask(task, retryOf) {
