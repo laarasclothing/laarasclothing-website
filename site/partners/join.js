@@ -14,7 +14,7 @@ import {
   TAILOR_TYPES, isUpi, isPan, needsPan, identityDone, isFirm, businessProblems, applicationProblems, skillsAllowed,
   SKILL_GROUPS, CONSTITUTIONS, COMPANY_TYPES, PARTNERS_MAX, usernameProblem,
 } from './lib/partners.js';
-import { riderSignUpProblems, GENDERS, MIN_RIDER_AGE } from './lib/riders.js';
+import { riderSignUpProblems, GENDERS, MIN_RIDER_AGE, RIDER_VEHICLES } from './lib/riders.js';
 import { namesMatch } from './lib/kyc.js';
 import { pinOutsideCity, resolveCity } from './lib/city.js';
 import { SECTIONS, orderableStyles } from './lib/catalogue.js';
@@ -424,7 +424,7 @@ function designerPage() {
     + `<div class="jfoot">${button(t('pprices.send'), 'designerSubmit', { disabled: S.busy })}</div>`;
 }
 const riderSteps = (i) => steps([t('join.stepAbout'), t('join.stepTraining'), t('join.stepPay')], i);
-const FIRST = ['name', 'zones', 'vehicle', 'nameAadhaar', 'pan'];
+const FIRST = ['name', 'zones', 'vehicle', 'vehicleNo', 'nameAadhaar', 'pan'];
 function riderPage1() {
   if (S.d.zonesText == null && Array.isArray(S.d.zones)) S.d.zonesText = S.d.zones.join(', ');
   const d = S.d; const doc = d.documents || {}; const pv = d.policeVerification || {};
@@ -443,7 +443,9 @@ function riderPage1() {
       + field(t('rjoin.zones'), 'zonesText', { hint: lang() === 'hi' ? 'जैसे: सेक्टर 13, हुडा, रोहतक गेट' : 'For example: Sector 13, Huda, Rohtak Gate' })
       + toggle('fitExpertOn', t('prider.fitExpert'), d.gender === 'female' ? t('prider.fitExpertWoman') : t('prider.fitExpertSub'), d.type === 'fitExpert'))
     + `<h2>${esc(t('rjoin.times'))}</h2>` + chips('usualTimes', ['morning', 'afternoon', 'evening'].map((x) => ({ value: x, label: t(`rjoin.time.${x}`) })), true)
-    + `<h2>${esc(t('rjoin.vehicleLabel'))}</h2>` + chips('vehicle', ['bike', 'scooter', 'cycle'].map((x) => ({ value: x, label: t(`rjoin.vehicle.${x}`) })))
+    + `<h2>${esc(t('rjoin.vehicleLabel'))}</h2>` + chips('vehicle', RIDER_VEHICLES.map((x) => ({ value: x, label: t(`rjoin.vehicle.${x}`) })))
+    // Lalit 27 Dec 2026 (app PR 193): vehicle number and driving licence are required for every rider, Studio riders too.
+    + card(field(t('rjoin.vehicleNo'), 'vehicleNo', { tf: 'upper', maxlength: 16, hint: t('rjoin.vehicleNoHint'), err: S.tried && first.includes('vehicleNo') ? t('pedit.p.vehicleNo', { defaultValue: t('rjoin.fillFirst', { list: t('rjoin.need.vehicleNo') }) }) : undefined }))
     + card(kycBox({
       identity, pan: d.pan, namePath: 'name',
       onIdentity: (i) => {
@@ -455,7 +457,8 @@ function riderPage1() {
       manualHtml: `${p(t('identity.photo'))}${photos('documents.aadhaarPhotoUrl', 'identity', 1, true)}${field(t('identity.last4'), 'documents.aadhaarLast4', { tf: 'digits', maxlength: 4, inputmode: 'numeric', hint: t('identity.neverStored') })}`,
     }))
     + selfieBox('documents.selfieUrl', false)
-    + (d.vehicle === 'cycle' ? small(`${t('rdocs.licence')} · ${t('rdocs.cycleNote')}`) : docPhoto('licenceUrl', t('rdocs.licence')) + docPhoto('rcUrl', t('rdocs.rc')))
+    + card(field(t('rjoin.dlNo'), 'documents.dlNo', { tf: 'upper', maxlength: 20, hint: t('rjoin.dlNoHint') }))
+    + docPhoto('licenceUrl', t('rdocs.licence')) + docPhoto('rcUrl', t('rdocs.rc'))
     + card(`<h2>${esc(t('rdocs.police'))}</h2>${small(t('rdocs.policeWhy'))}${photos('policeVerification.fileUrl', 'identity', 1, true)}
       <button type="button" class="jcheck${pv.status === 'helping' ? ' on' : ''}" data-act="policeHelp"><span class="box">${pv.status === 'helping' ? '✓' : ''}</span><span>${esc(t('rdocs.policeHelp'))}</span></button>`)
     + card(field(t('rdocs.emergency'), 'emergencyContact.name') + field(t('rdocs.emergencyPhone'), 'emergencyContact.phone', { tf: 'digits', maxlength: 10, inputmode: 'numeric' }))

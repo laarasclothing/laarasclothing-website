@@ -1,8 +1,10 @@
 // Edit / delete profile requests (Lalit, 15 Dec 2026): every role can ask to change its profile or delete it;
 // nothing changes until Laara's admin approves. Shared by the app and Cloud Functions.
 
+import { cleanVehicleNo, cleanDlNo } from './riders.js';
+
 export const PROFILE_ROLES = ['customer', 'tailor', 'designer', 'rider'];
-export const VEHICLES = ['bike', 'scooter', 'cycle'];
+export const VEHICLES = ['bike', 'scooter']; // no cycle: every rider needs a vehicle number + licence (27 Dec 2026)
 
 /** The fields each role may change, with the longest text kept. */
 export const PROFILE_FIELDS = {
@@ -11,7 +13,7 @@ export const PROFILE_FIELDS = {
   // The partner also picks their city (16 Dec 2026); the server checks it is one of ours.
   tailor: { cityId: 30, area: 60, geo: 40, phone: 10, upi: 80 },
   designer: { cityId: 30, area: 60, geo: 40, phone: 10, upi: 80, label: 60, bio: 300, instagram: 60 },
-  rider: { cityId: 30, phone: 10, zones: 120, vehicle: 10, upi: 80, emergencyName: 60, emergencyPhone: 10 },
+  rider: { cityId: 30, phone: 10, zones: 120, vehicle: 10, vehicleNo: 16, dlNo: 20, upi: 80, emergencyName: 60, emergencyPhone: 10 },
 };
 
 const UPI = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/;
@@ -53,6 +55,8 @@ export function changeProblems(role, changes = {}) {
   if (c.upi != null && !UPI.test(c.upi)) p.push('upi');
   if (c.geo != null && !parseGeo(c.geo)) p.push('geo');
   if (c.vehicle != null && !VEHICLES.includes(c.vehicle)) p.push('vehicle');
+  if (c.vehicleNo != null && !cleanVehicleNo(c.vehicleNo)) p.push('vehicleNo');
+  if (c.dlNo != null && !cleanDlNo(c.dlNo)) p.push('dlNo');
   return p;
 }
 
@@ -67,6 +71,8 @@ export function applyPatch(role, changes) {
     if (c.cityId) patch.cityId = c.cityId;
     if (c.zones) patch.zones = c.zones.split(',').map((z) => z.trim()).filter(Boolean).slice(0, 10);
     if (c.vehicle) patch.vehicle = c.vehicle;
+    if (c.vehicleNo) patch.vehicleNo = cleanVehicleNo(c.vehicleNo);
+    if (c.dlNo) patch['documents.dlNo'] = cleanDlNo(c.dlNo);
     if (c.upi) patch['payout.upi'] = c.upi;
     if (c.emergencyName) patch['emergencyContact.name'] = c.emergencyName;
     if (c.emergencyPhone) patch['emergencyContact.phone'] = c.emergencyPhone;
@@ -89,7 +95,7 @@ export function applyPatch(role, changes) {
 /** Current values shown in the edit form, from the role's record. */
 export function currentValues(role, rec = {}) {
   if (role === 'customer') return { name: rec.name || '', area: rec.area || '', address: rec.address || '' };
-  if (role === 'rider') return { cityId: rec.cityId || '', phone: String(rec.phone || '').replace(/^\+?91(?=\d{10}$)/, ''), zones: (rec.zones || []).join(', '), vehicle: rec.vehicle || '', upi: rec.payout?.upi || '', emergencyName: rec.emergencyContact?.name || '', emergencyPhone: rec.emergencyContact?.phone || '' };
+  if (role === 'rider') return { cityId: rec.cityId || '', phone: String(rec.phone || '').replace(/^\+?91(?=\d{10}$)/, ''), zones: (rec.zones || []).join(', '), vehicle: rec.vehicle || '', vehicleNo: rec.vehicleNo || '', dlNo: rec.documents?.dlNo || '', upi: rec.payout?.upi || '', emergencyName: rec.emergencyContact?.name || '', emergencyPhone: rec.emergencyContact?.phone || '' };
   const base = { cityId: rec.cityId || '', area: rec.area || '', geo: geoText(rec.geo), phone: String(rec.phone || '').replace(/^\+?91(?=\d{10}$)/, ''), upi: rec.payout?.upi || '' };
   if (role === 'designer') return { ...base, label: rec.designer?.label || rec.label || '', bio: rec.designer?.bio || rec.bio || '', instagram: rec.designer?.instagram || rec.instagram || '' };
   return base;
