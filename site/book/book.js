@@ -633,7 +633,8 @@ function orderActions(o) {
   const visit = visitNeeded(o);
   out.push(chooseVisitCard(o, c, X));
   if (o.notHome && !(visit && visit.need === 'missed')) out.push(card(small(t('ordfix.missed')), 'gold'));
-  if (o.riderEta && Date.now() - o.riderEta.at < 3 * 3600000) out.push(card(`<b>${esc(t('onway.custTitle'))}</b>${p(Date.now() < o.riderEta.etaAt ? t('onway.custBody', { name: o.riderEta.riderName || t('onway.rider'), min: Math.max(1, Math.round((o.riderEta.etaAt - Date.now()) / 60000)) }) : t('onway.custSoon', { name: o.riderEta.riderName || t('onway.rider') }))}`, 'gold'));
+  if (o.riderEta?.reachedAt) out.push(card(`<b>${esc(t('live.atDoor', { name: o.riderEta.riderName || t('onway.rider') }))}</b>`, 'gold'));
+  else if (o.riderEta && Date.now() - o.riderEta.at < 3 * 3600000) out.push(card(`<b>${esc(t('onway.custTitle'))}</b>${p(Date.now() < o.riderEta.etaAt ? t('onway.custBody', { name: o.riderEta.riderName || t('onway.rider'), min: Math.max(1, Math.round((o.riderEta.etaAt - Date.now()) / 60000)) }) : t('onway.custSoon', { name: o.riderEta.riderName || t('onway.rider') }))}`, 'gold'));
   if (ap && ap.status === 'pending' && ap.profile) {
     const vals = Object.entries(ap.profile.values || {}).map(([k, v]) => row(fieldName(k), fieldVal(v))).join('');
     out.push(card(`<b>${esc(t('order.approveTitle'))}</b>${small(t('order.approveBody', { name: ap.fitExpertName || '' }))}${vals}${button(t('order.approve'), 'approveMeas', { disabled: X.busy })}`, 'gold'));
