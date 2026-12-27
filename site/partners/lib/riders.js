@@ -52,6 +52,21 @@ export const isWomanFitExpert = (r) => r?.type === 'fitExpert' && r?.gender === 
 export const needsWomanFitExpert = (order) => !!order.fitExpertVisit?.woman || WOMENS_GARMENTS.includes(order.garment);
 
 /** Problems before a rider sign-up can be submitted (60–63). */
+// Lalit 27 Dec 2026: vehicle number and driving licence are required for every rider, Studio riders too,
+// so a rider needs a motor vehicle (a cycle has neither).
+export const RIDER_VEHICLES = ['bike', 'scooter'];
+const compact = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+/** Vehicle number as typed ("HR 16 AB 1234", "22 BH 1234 AA") → "HR16AB1234", or '' if it isn't one. */
+export function cleanVehicleNo(v) {
+  const s = compact(v);
+  return /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{1,4}$/.test(s) || /^\d{2}BH\d{4}[A-Z]{1,2}$/.test(s) ? s : '';
+}
+/** Driving licence number ("HR-1620190012345", "HR16 20190012345") → "HR1620190012345", or '' if it isn't one. */
+export function cleanDlNo(v) {
+  const s = compact(v);
+  return /^[A-Z]{2}[0-9]{2}[0-9A-Z]{6,14}$/.test(s) ? s : '';
+}
+
 export function riderSignUpProblems(r) {
   const p = [];
   if (!['rider', 'fitExpert'].includes(r.type)) p.push('type');
@@ -60,14 +75,16 @@ export function riderSignUpProblems(r) {
   const age = ageFrom(r.dob);
   if (age == null || age < MIN_RIDER_AGE) p.push('age');
   if (!r.zones?.length) p.push('zones');
-  if (!['bike', 'scooter', 'cycle'].includes(r.vehicle)) p.push('vehicle');
+  if (!RIDER_VEHICLES.includes(r.vehicle)) p.push('vehicle');
+  if (!cleanVehicleNo(r.vehicleNo)) p.push('vehicleNo');
   const d = r.documents || {};
   if (!d.aadhaarVerified && (!d.aadhaarPhotoUrl || !/^\d{4}$/.test(d.aadhaarLast4 || ''))) p.push('aadhaar');
   // Lalit 15 Dec 2026: the name must match the Aadhaar from DigiLocker, and every partner gives a PAN.
   if (d.aadhaarVerified && d.aadhaarName && !namesMatch(r.name, d.aadhaarName)) p.push('nameAadhaar');
   if (!PAN_RE.test(String(r.pan || '').trim().toUpperCase())) p.push('pan'); // aadhaarVerified: DigiLocker, set by the server (14 Dec 2026)
   if (!d.selfieUrl) p.push('selfie');
-  if (r.vehicle !== 'cycle' && (!d.licenceUrl || !d.rcUrl)) p.push('licence');
+  if (!cleanDlNo(d.dlNo)) p.push('dlNo');
+  if (!d.licenceUrl || !d.rcUrl) p.push('licence');
   const pv = r.policeVerification || {};
   if (!(pv.fileUrl || pv.status === 'helping')) p.push('police');
   if (!r.emergencyContact?.name || !/^\d{10}$/.test(r.emergencyContact?.phone || '')) p.push('emergency');
