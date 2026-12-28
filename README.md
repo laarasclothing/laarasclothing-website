@@ -25,5 +25,6 @@ Final catalogue v4 (approved 3 Dec 2026), from the project doc `Laara_Catalogue_
 
 - `site/partners/` is the partner hub; `site/partners/join.html?kind=tailor|designer|rider` is the same sign-up as the app (same steps, wording, checks and server calls: `registerPartner`, `registerRider`, DigiLocker/PAN, WhatsApp code login). Photos go to Firebase Storage like the app's.
 - `site/cities.js` holds each city's public details; `site/city.js` fills every `data-cv` field and shows or hides `data-city-show="live|soon"` parts when the city is changed.
+- `site/chat.js` is the live chat box (button on the public pages, the shop and /book/). It talks to the app's `liveChat` server function, so release server changes in the app repo first.
 - After changing the app's rules, wording or city settings, run `node scripts/sync-from-app.mjs ../laarasclothing-app` and commit the result, so the website matches the app.
 - `site/partners/fb.js` is a bundle of the Firebase web SDK (auth, functions, storage), firebase 12.7.0 built with esbuild.
