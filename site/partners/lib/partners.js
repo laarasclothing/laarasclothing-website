@@ -101,6 +101,7 @@ export function applicationProblems(p) {
   if (p.pan && !isPan(p.pan) && !out.includes('pan')) out.push('pan');
   if (!isUpi(p.payout?.upi)) out.push('payout');
   if (!p.termsAcceptedAt) out.push('terms');
+  if (kind === 'designer' && !p.adsConsentAt) out.push('adsConsent'); // 29 Dec 2026: rights to designs + use in ads
   if (kind === 'designer') { const u = usernameProblem(p.username); if (u) out.push(u); }
   return out;
 }
