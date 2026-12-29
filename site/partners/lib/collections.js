@@ -19,6 +19,8 @@ export function designProblems(d, city) {
   const photos = Array.isArray(d?.photos) ? d.photos.filter(Boolean) : [];
   if (photos.length < 1 || photos.length > MAX_DESIGN_PHOTOS) p.push('photos');
   if (String(d?.details || '').length > 600) p.push('details');
+  // Lalit 29 Dec 2026 ("take consent while onboarding"): the designer confirms rights to the design + photos and allows ads use, on every save.
+  if (d?.rightsOk !== true) p.push('rights');
   return p;
 }
 

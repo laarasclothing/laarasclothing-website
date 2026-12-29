@@ -389,7 +389,7 @@ function tailorPage2() {
 }
 function designerApp() {
   const d = S.d;
-  return { ...d, kind: 'designer', designerType: 'consultant', stitchesSelf: false, weeklyLimit: d.weeklyLimit || 10, termsAcceptedAt: d.termsAccepted ? Date.now() : null };
+  return { ...d, kind: 'designer', designerType: 'consultant', stitchesSelf: false, weeklyLimit: d.weeklyLimit || 10, termsAcceptedAt: d.termsAccepted ? Date.now() : null, adsConsentAt: d.adsConsent ? Date.now() : null };
 }
 function designerProblems() {
   const d = S.d; const b = d.business || {};
@@ -419,6 +419,8 @@ function designerPage() {
     + businessDetails(problems)
     + payoutCard(problems, t('pdesigner.upiCheck'))
     + card(label(t('pdesigner.agreement')) + ['a1', 'a2', 'a3', 'a4', 'a5'].map((k) => small(`• ${t(`pdesigner.${k}`)}`)).join(''))
+    // 29 Dec 2026 (app PR 204): designers confirm the rights to their designs and allow their use in ads.
+    + check('adsConsent', t('pdesigner.adsConsent'))
     + check('termsAccepted', t('pdesigner.agree')) + `<p class="jsmall"><a href="/terms.html" target="_blank">${esc(lang() === 'hi' ? 'शर्तें पढ़ें' : 'Read the terms')}</a></p>`
     + (S.err ? red(S.err) : '') + (S.tried && problems.length ? problems.map((x) => red(`• ${t(`pproblem.${x}`, { defaultValue: t(`pbiz.p.${x}`, { defaultValue: t(`pbiz.m.${x}`) }) })}`)).join('') : '')
     + `<div class="jfoot">${button(t('pprices.send'), 'designerSubmit', { disabled: S.busy })}</div>`;
@@ -688,7 +690,7 @@ const ACT = {
     S.busy = true; S.err = ''; render();
     try {
       const d = S.d;
-      const { termsAccepted, hasGst, legalName, gstin, zonesText, ...rest } = designerApp();
+      const { termsAccepted, adsConsent, hasGst, legalName, gstin, zonesText, ...rest } = designerApp();
       await call('registerPartner', { ...rest, geo: null, business: d.business || {}, cityId: null }); // designers give no pin (app PR 163)
       go('sent');
     } catch (e) { S.err = serverErr(e, 'pproblem'); } finally { S.busy = false; render(); }
