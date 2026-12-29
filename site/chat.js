@@ -9,13 +9,13 @@
       note:"Quick answers come from Laara's Assistant. It is automatic and may make mistakes. For anything important, tap Talk to the Studio.",
       ph:'Type your message',send:'Send',typing:'Typing…',human:'Talk to the Studio',wa:'Continue on WhatsApp',bot:"Laara's Assistant",staff:'Studio Manager',
       ask:['How much does stitching cost?','How many days does it take?','How do you take measurements?'],
-      lt:'Connect to the Studio Manager',ls:'Choose your city. Your name and number are optional, but with them the Studio Manager can also call or WhatsApp you.',city:'Your city',soon:'coming soon',name:'Your name',phone:'Mobile number',save:'Connect me',badCity:'Choose your city.',
+      lt:'Connect to the Studio Manager',ls:'Choose your city and give your mobile number, so the Studio Manager can call or WhatsApp you.',city:'Your city',soon:'coming soon',name:'Your name',phone:'Mobile number',save:'Connect me',badCity:'Choose your city.',
       sendFailed:'Not sent. Check your internet and try again.',dailyLimit:"You have reached today's chat limit. Please WhatsApp us.",badPhone:'Enter a 10-digit mobile number.',loading:'Opening chat…',privacy:'Privacy policy'},
     hi:{chat:'चैट',title:'हमसे चैट करें',close:'चैट बंद करें',hello:'नमस्ते! दाम, डिज़ाइन, पिकअप, ट्रायल या अपने ऑर्डर के बारे में पूछें। ज़रूरत हो तो स्टूडियो मैनेजर भी जवाब देंगे।',
       note:"तुरंत जवाब Laara's Assistant देता है। यह ऑटोमैटिक है, इसमें गलती हो सकती है। ज़रूरी बात के लिए 'स्टूडियो से बात करें' दबाएँ।",
       ph:'अपना संदेश लिखें',send:'भेजें',typing:'लिख रहे हैं…',human:'स्टूडियो से बात करें',wa:'WhatsApp पर जारी रखें',bot:"Laara's Assistant",staff:'स्टूडियो मैनेजर',
       ask:['सिलाई के दाम क्या हैं?','कितने दिन लगते हैं?','नाप कैसे लेते हैं?'],
-      lt:'स्टूडियो मैनेजर से जुड़ें',ls:'अपना शहर चुनें। नाम और नंबर देना ज़रूरी नहीं, पर देने से स्टूडियो मैनेजर आपको फ़ोन या WhatsApp भी कर सकेंगे।',city:'आपका शहर',soon:'जल्द आ रहा है',name:'आपका नाम',phone:'मोबाइल नंबर',save:'जोड़ें',badCity:'अपना शहर चुनें।',
+      lt:'स्टूडियो मैनेजर से जुड़ें',ls:'अपना शहर चुनें और मोबाइल नंबर दें, ताकि स्टूडियो मैनेजर आपको फ़ोन या WhatsApp कर सकें।',city:'आपका शहर',soon:'जल्द आ रहा है',name:'आपका नाम',phone:'मोबाइल नंबर',save:'जोड़ें',badCity:'अपना शहर चुनें।',
       sendFailed:'संदेश नहीं गया। इंटरनेट देखकर फिर कोशिश करें।',dailyLimit:'आज की चैट सीमा पूरी हो गई। कृपया WhatsApp करें।',badPhone:'10 अंकों का मोबाइल नंबर लिखें।',loading:'चैट खुल रही है…',privacy:'प्राइवेसी पॉलिसी'}
   };
   var lang=function(){return B.classList.contains('hi')?'hi':'en'},t=function(k){return T[lang()][k]};
@@ -135,7 +135,7 @@
   log.addEventListener('click',function(e){var a=e.target.closest('.lc-ask');if(a)send(a.textContent)});
   log.addEventListener('submit',function(e){e.preventDefault();var f=e.target.elements,raw=f.phone?f.phone.value.trim():'',p=raw.replace(/\D/g,'').replace(/^(?:0|91)(?=\d{10}$)/,'');
     if(!f.city.value){S.err='badCity';draw();return}
-    if(raw&&!/^[6-9]\d{9}$/.test(p)){S.err='badPhone';draw();return}
+    if(f.phone&&!/^[6-9]\d{9}$/.test(p)){S.err='badPhone';draw();return}
     var d={act:'human',pick:true,cityId:f.city.value};if(f.name&&f.name.value.trim())d.name=f.name.value;if(raw)d.phone=p;
     run(d).then(function(ok){if(ok){S.leave=false;draw()}})});
   new MutationObserver(function(){if(T.now!==lang()){T.now=lang();draw()}}).observe(B,{attributes:true,attributeFilter:['class']});
