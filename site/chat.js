@@ -6,14 +6,14 @@
   var B=document.body;if(document.querySelector('.lc-btn'))return;
   var T={
     en:{chat:'Chat',title:'Chat with us',close:'Close chat',hello:'Hello! Ask me about prices, designs, pickup, trial or your order. Our Studio Manager can join too.',
-      note:'Quick answers come from our automatic assistant and may have mistakes. For anything important, tap Talk to the Studio.',
-      ph:'Type your message',send:'Send',typing:'Typing…',human:'Talk to the Studio',wa:'Continue on WhatsApp',bot:'Assistant',staff:'Studio Manager',
+      note:"Quick answers come from Laara's Assistant. It is automatic and may make mistakes. For anything important, tap Talk to the Studio.",
+      ph:'Type your message',send:'Send',typing:'Typing…',human:'Talk to the Studio',wa:'Continue on WhatsApp',bot:"Laara's Assistant",staff:'Studio Manager',
       ask:['How much does stitching cost?','How many days does it take?','How do you take measurements?'],
       lt:'Leave your number (optional)',ls:'If you close the chat, the Studio Manager can call or WhatsApp you.',name:'Your name',phone:'Mobile number',save:'Save my number',
       sendFailed:'Not sent. Check your internet and try again.',dailyLimit:"You have reached today's chat limit. Please WhatsApp us.",badPhone:'Enter a 10-digit mobile number.',loading:'Opening chat…',privacy:'Privacy policy'},
     hi:{chat:'चैट',title:'हमसे चैट करें',close:'चैट बंद करें',hello:'नमस्ते! दाम, डिज़ाइन, पिकअप, ट्रायल या अपने ऑर्डर के बारे में पूछें। ज़रूरत हो तो स्टूडियो मैनेजर भी जवाब देंगे।',
-      note:"तुरंत जवाब हमारा ऑटोमैटिक असिस्टेंट देता है, इसमें गलती हो सकती है। ज़रूरी बात के लिए 'स्टूडियो से बात करें' दबाएँ।",
-      ph:'अपना संदेश लिखें',send:'भेजें',typing:'लिख रहे हैं…',human:'स्टूडियो से बात करें',wa:'WhatsApp पर जारी रखें',bot:'असिस्टेंट',staff:'स्टूडियो मैनेजर',
+      note:"तुरंत जवाब लारा असिस्टेंट देता है। यह ऑटोमैटिक है, इसमें गलती हो सकती है। ज़रूरी बात के लिए 'स्टूडियो से बात करें' दबाएँ।",
+      ph:'अपना संदेश लिखें',send:'भेजें',typing:'लिख रहे हैं…',human:'स्टूडियो से बात करें',wa:'WhatsApp पर जारी रखें',bot:'लारा असिस्टेंट',staff:'स्टूडियो मैनेजर',
       ask:['सिलाई के दाम क्या हैं?','कितने दिन लगते हैं?','नाप कैसे लेते हैं?'],
       lt:'अपना नंबर छोड़ें (ज़रूरी नहीं)',ls:'चैट बंद करने पर भी स्टूडियो मैनेजर आपको फ़ोन या WhatsApp कर सकेंगे।',name:'आपका नाम',phone:'मोबाइल नंबर',save:'मेरा नंबर सेव करें',
       sendFailed:'संदेश नहीं गया। इंटरनेट देखकर फिर कोशिश करें।',dailyLimit:'आज की चैट सीमा पूरी हो गई। कृपया WhatsApp करें।',badPhone:'10 अंकों का मोबाइल नंबर लिखें।',loading:'चैट खुल रही है…',privacy:'प्राइवेसी पॉलिसी'}
