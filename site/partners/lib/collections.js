@@ -3,7 +3,7 @@
 // pickup-and-delivery fee, in one order. The design fee is the designer's own service: the customer gets a
 // design-fee receipt issued by Laara's on the designer's behalf (no GST from an unregistered designer),
 // attached to Laara's invoice. Only Laara's Studio and the city's Premium Partners (1–3 per city) stitch
-// these designs. The designer is paid the fee less 17.5% + GST once the order is delivered.
+// these designs. The designer is paid the fee (less designFeeCommissionPct, 0% since 29 Dec 2026) once the order is delivered.
 import { findStyle, occasionOf } from './catalogue.js';
 
 export const MAX_DESIGN_PHOTOS = 6;
@@ -77,7 +77,7 @@ export const canStitchDesign = (option) => !!option && (option.isStudio === true
 const p2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
 /**
- * Split of a design fee (Lalit, 11 Dec 2026): Laara's keeps designFeeCommissionPct (17.5%) of the fee plus GST
+ * Split of a design fee (Lalit, 11 Dec 2026; 0% from 29 Dec 2026, so the designer keeps it all): Laara's keeps designFeeCommissionPct of the fee plus GST
  * (designFeeGstPct, 18%) on that commission; the designer gets the rest. ₹1,000 → commission ₹175, GST ₹31.50,
  * designer ₹793.50. laaras = commission + GST (what is held back from the designer).
  */
