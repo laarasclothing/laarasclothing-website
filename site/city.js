@@ -8,6 +8,7 @@
      Inside a data-l="hi" span the Hindi value is used where there is one. data-cv-fmt="rs" adds ₹.
    - data-cv-tel="managerPhone" sets a tel: link; data-cv-maps sets the Google Maps link.
    - data-city-show="live" shows only in an open city, "soon" only in a coming-soon city.
+   - data-cv-zero="<key>" shows the element only when that value is 0 (or empty); data-cv-pos="<key>" only when it is above 0.
    - Pages can listen for the 'laaras:city' event (detail = the city) and read window.LAARAS_CITY. */
 (function(){
   var ALL=window.LAARAS_CITIES||{};
@@ -51,6 +52,10 @@
       if(v==null||v==='')v=el.getAttribute('data-cv-empty')||'—';
       else if(el.getAttribute('data-cv-fmt')==='rs')v='₹'+v;
       el.textContent=v;
+    });
+    document.querySelectorAll('[data-cv-zero],[data-cv-pos]').forEach(function(el){
+      var z=el.getAttribute('data-cv-zero'),k=z||el.getAttribute('data-cv-pos');var n=Number(get(c,k,false))||0;
+      el.hidden=z?n>0:!(n>0);
     });
     document.querySelectorAll('[data-cv-tel]').forEach(function(el){var p=c.studio&&c.studio.phone;if(p)el.href='tel:'+p});
     document.querySelectorAll('[data-cv-maps]').forEach(function(el){if(c.maps)el.href=c.maps});
