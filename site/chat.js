@@ -81,7 +81,12 @@
       S.msgs=s.docs.map(function(d){return d.data()}).reverse();draw();
     },function(){});
   }
-  function session(){ /* the booking pages start their own guest session: give them a moment before starting one here */
+  var starting=null;
+  function session(){ /* one sign-in at a time: opening the chat and tapping a question at once must not make two guests */
+    if(!starting)starting=signIn().then(function(u){starting=null;return u},function(e){starting=null;throw e});
+    return starting;
+  }
+  function signIn(){ /* the booking pages start their own guest session: give them a moment before starting one here */
     return boot().then(function(){
       if(F.auth.currentUser)return F.auth.currentUser;
       var own=/^\/(book|shop)/.test(location.pathname)?3000:0,at=Date.now();
