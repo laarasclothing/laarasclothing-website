@@ -194,6 +194,7 @@ function refresh() {
 function resetBill() {
   $('items').innerHTML = '';
   ['b-name', 'b-phone', 'b-address', 'b-gstin', 'b-adv', 'b-advref', 'b-ref'].forEach((id) => ($(id).value = ''));
+  $('b-waok').checked = false;
   $('b-state').value = 'Haryana';
   document.querySelectorAll('input[name=b-pay]').forEach((r) => (r.checked = false));
   $('b-msg').textContent = '';
@@ -247,6 +248,7 @@ $('b-issue').onclick = () => {
     customer: { name: $('b-name').value.trim(), phone: digits($('b-phone').value).slice(-10), address: $('b-address').value.trim(), state: $('b-state').value.trim(), gstin: $('b-gstin').value.trim().toUpperCase() },
     payBy: document.querySelector('input[name=b-pay]:checked')?.value || '',
     upiRef: $('b-ref').value.trim(), advance: Number($('b-adv').value.replace(/[^\d.]/g, '')) || 0, advanceRef: $('b-advref').value.trim(),
+    waConsent: $('b-waok').checked, // Lalit, 29 Dec 2026: WhatsApp only with the customer's yes
   };
   const p = localProblems(b);
   if (b.advance > total) p.push('advance');
@@ -257,7 +259,7 @@ $('b-issue').onclick = () => {
     `<p><b>${esc(b.customer.name)}</b> · ${items.length} item${items.length > 1 ? 's' : ''} · total <b>${money(total)}</b>${b.advance ? `, advance ${money(b.advance)}, collect <b>${money(total - b.advance)}</b>` : ''} by ${b.payBy.toUpperCase()}.</p><p class="mut">An issued invoice can't be edited. A mistake is corrected with a credit note by Laara's Admin.</p>`,
     'Yes, issue invoice', async () => {
       const res = await call('issueCounterBill', b);
-      done(res, b.customer, 'Tax invoice issued');
+      done(res, { ...b.customer, waOk: b.waConsent }, 'Tax invoice issued');
       await loadStock();
       resetBill();
     }, 'b-msg');
@@ -266,6 +268,7 @@ $('b-issue').onclick = () => {
 // ---------- receipt voucher ----------
 function resetReceipt() {
   ['r-name', 'r-phone', 'r-for', 'r-amt', 'r-ref'].forEach((id) => ($(id).value = ''));
+  $('r-waok').checked = false;
   $('r-kind').value = '';
   document.querySelectorAll('input[name=r-pay]').forEach((r) => (r.checked = false));
   $('r-msg').textContent = '';
@@ -275,6 +278,7 @@ $('r-issue').onclick = () => {
     cityId: cityId(), amount: Number($('r-amt').value.replace(/[^\d.]/g, '')) || 0, goods: $('r-kind').value === 'goods', forWhat: $('r-for').value.trim(),
     customer: { name: $('r-name').value.trim(), phone: digits($('r-phone').value).slice(-10) },
     payBy: document.querySelector('input[name=r-pay]:checked')?.value || '', upiRef: $('r-ref').value.trim(),
+    waConsent: $('r-waok').checked,
   };
   const miss = [];
   if (!d.customer.name) miss.push("Write the customer's name.");
@@ -286,7 +290,7 @@ $('r-issue').onclick = () => {
   confirmModal('Issue this receipt voucher?', `<p><b>${esc(d.customer.name)}</b> · advance <b>${money(d.amount)}</b> by ${d.payBy.toUpperCase()} · ${d.goods ? 'goods (no GST now)' : 'stitching (GST 5% included)'}.</p>`,
     'Yes, issue receipt', async () => {
       const res = await call('issueCounterReceipt', d);
-      done(res, d.customer, 'Receipt voucher issued');
+      done(res, { ...d.customer, waOk: d.waConsent }, 'Receipt voucher issued');
       resetReceipt();
     }, 'r-msg');
 };
@@ -333,9 +337,10 @@ async function sendWhatsApp(id, number, name, phone, total, btn) {
 const alertMsg = (t) => modal('Note', `<p>${esc(t)}</p>`, [['OK', '', close]]);
 function done(res, cu, title) {
   const phone = cu.phone ? `+91${cu.phone}` : null;
-  modal(title, `<p>No. <b>${esc(res.number)}</b> · ${money(res.total)}${res.balance != null && res.balance !== res.total ? ` · collected ${money(res.balance)}` : ''}</p>`,
+  const noWa = phone && !cu.waOk ? '<p class="mut">The customer did not agree to WhatsApp, so print the bill or show the PDF.</p>' : '';
+  modal(title, `<p>No. <b>${esc(res.number)}</b> · ${money(res.total)}${res.balance != null && res.balance !== res.total ? ` · collected ${money(res.balance)}` : ''}</p>${noWa}`,
     [['Open PDF / print', 'ghost', (ev) => openPdf(res.id, ev.target)],
-      ...(phone ? [['Send on WhatsApp', 'gold', (ev) => sendWhatsApp(res.id, res.number, cu.name, phone, res.total, ev.target)]] : []),
+      ...(phone && cu.waOk ? [['Send on WhatsApp', 'gold', (ev) => sendWhatsApp(res.id, res.number, cu.name, phone, res.total, ev.target)]] : []),
       ['Done', '', close]]);
 }
 
@@ -359,7 +364,7 @@ async function loadList() {
       el.innerHTML = `<div><div class="no">${esc(x.number)}</div><div class="mut">${when}${x.type === 'receipt' ? '<span class="tag">Advance</span>' : ''}${x.credited ? '<span class="tag">Credit note</span>' : ''}</div></div>
         <div class="nm">${esc(x.name)}<div class="mut">${esc((x.lines || []).map((l) => l.desc === 'advance' ? 'Advance' : l.desc).join(', ').slice(0, 70))}</div></div>
         <div class="t">${money(x.total)}</div><div class="mut">${(x.payBy || '').toUpperCase()}</div>
-        <div class="acts"><button class="btn ghost">PDF</button>${x.phone ? '<button class="btn gold">WhatsApp</button>' : ''}</div>`;
+        <div class="acts"><button class="btn ghost">PDF</button>${x.phone && x.waConsent !== false ? '<button class="btn gold">WhatsApp</button>' : ''}</div>`;
       const [pdfBtn, waBtn] = el.querySelectorAll('.acts button');
       pdfBtn.onclick = () => openPdf(x.id, pdfBtn);
       if (waBtn) waBtn.onclick = () => sendWhatsApp(x.id, x.number, x.name, x.phone, x.total, waBtn);

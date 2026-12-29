@@ -49,6 +49,7 @@
       <div class="grid2">
         <label>Name *<input id="b-name" maxlength="60"></label>
         <label>Mobile <span class="mut">(to send the bill on WhatsApp)</span><input id="b-phone" inputmode="numeric" maxlength="10"></label>
+        <label class="radio" style="align-items:flex-start"><input type="checkbox" id="b-waok"> <span>Customer agreed to get this bill on WhatsApp <span class="mut">· ग्राहक ने WhatsApp पर बिल लेने की हाँ कही</span></span></label>
       </div>
       <details id="b-more"><summary>Address, state or GSTIN <span class="mut">(needed for bills of ₹50,000 or more, or a business with GSTIN)</span></summary>
         <div class="grid2">
@@ -89,6 +90,7 @@
     <div class="grid2">
       <label>Name *<input id="r-name" maxlength="60"></label>
       <label>Mobile<input id="r-phone" inputmode="numeric" maxlength="10"></label>
+      <label class="radio" style="align-items:flex-start"><input type="checkbox" id="r-waok"> <span>Customer agreed to get this bill on WhatsApp <span class="mut">· ग्राहक ने WhatsApp पर बिल लेने की हाँ कही</span></span></label>
       <label>Advance for *<select id="r-kind"><option value="">Choose…</option><option value="service">Stitching / alteration (GST 5% now)</option><option value="goods">Ready-made garment / fabric (no GST until the bill)</option></select></label>
       <label>Details<input id="r-for" maxlength="80" placeholder="e.g. 2 blouses, ready on 20 Dec"></label>
       <label>Amount ₹ *<input id="r-amt" inputmode="decimal"></label>

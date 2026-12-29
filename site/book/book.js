@@ -265,6 +265,10 @@ const whenCard = (st) => card(`${label(t('book.pickupTitle'))}
       <div class="jchips">${st.days.map((d, i) => chip(st.day === d, 'day', d, i === 0 ? t('book.today') : i === 1 ? t('book.tomorrow') : fmtDate(d))).join('')}</div>
       <div class="jchips">${st.slots.map((s) => chip(st.slot === s, 'slot', s, st.method === 'fitExpert' ? visitSlotLabel(s, visitHours(cityNow(), st.day)) : slotLabel(s))).join('')}</div>
       ${st.slots.length ? '' : small(t('book.noSlots'))}`);
+// Order updates + bill on WhatsApp (Lalit, 29 Dec 2026): the customer's own tick on this booking, else her saved answer;
+// never pre-ticked for someone who never answered.
+const WA_CONSENT_VERSION = 'wa-updates-2026-12-29';
+const waUpdOn = () => (typeof S.book.waUpd === 'boolean' ? S.book.waUpd : !!(S.me && S.me.waUpdates === true));
 function addressCard(st) {
   const B = S.book;
   const f = (k, lbl, o = {}) => `<label class="jfield"><span class="jflabel">${esc(lbl)}</span><input data-bind="addr.${k}" value="${esc(B.addr[k] || '')}" ${o.inputmode ? `inputmode="${o.inputmode}"` : ''} maxlength="${o.max || 80}" ${o.ac ? `autocomplete="${o.ac}"` : ''}>${B.tried && o.err && st.addrBad.includes(k) ? red(o.err) : ''}</label>`;
@@ -273,7 +277,7 @@ function addressCard(st) {
       ${f('landmark', t('book.addrLandmark'))}${f('area', t('book.addrArea'), { max: 60 })}${f('pincode', t('book.addrPin'), { inputmode: 'numeric', max: 6, err: t('book.errPin'), ac: 'postal-code' })}<div id="bkPin"></div>
       <div class="jrow">${button(words('useLoc'), 'useLoc', { kind: 'secondary', small: true })}${S.draft.geoExact ? button(words('locRemove'), 'locRemove', { kind: 'secondary', small: true }) : ''}</div>
       ${B.locMsg ? (B.locBad ? red(B.locMsg) : small(B.locMsg)) : ''}
-      ${small(t('book.addrSaved'))}${small(t('waupd.bookLine'))}`);
+      ${small(t('book.addrSaved'))}`);
 }
 function bookPage() {
   const c = cityNow();
@@ -301,6 +305,7 @@ function bookPage() {
       ${lateForNeedBy(opt.readyDate, S.draft.needBy) ? red(t('needby.lateBook', { date: fmtYmd(S.draft.needBy) })) : ''}`)}
     ${design ? card(`${label(t('fabric.sourceTitle'))}${radio((B.fabricSource || 'laaras') === 'laaras', 'fabricSrc', 'laaras', t('fabric.laaras'), t('fabric.laarasSub'))}${radio(B.fabricSource === 'own', 'fabricSrc', 'own', t('fabric.own'), t('fabric.ownSub'))}${small(t('fabric.after'))}`) : ''}
     ${!opt.isStudio ? card(`${check(B.autoMove, 'autoMove', t('book.autoMove'), t('book.autoMoveSub'))}`) : ''}
+    ${card(check(waUpdOn(), 'waUpdBook', t('waupd.bookLabel'), t('waupd.bookBody')))}
     ${B.askSkip ? card(`<b>${esc(t('skipTrial.title'))}</b>${p(t('skipTrial.body1'))}${p(t('skipTrial.body2', { fee: c.fees.repeatTrial || c.fees.pickupDelivery }))}<div class="jrow">${button(t('skipTrial.keep'), 'keepTrial', { small: true })}${button(t('skipTrial.skip'), 'skipTrial', { kind: 'secondary', small: true })}</div>`, 'gold') : ''}
     ${small(opt.instant ? t('book.instantNote', { name: opt.name }) : t('book.checkNote', { name: opt.name }), 'center')}
     ${B.tried && st.missing.length ? red(t('book.fillThese', { list: st.missing.join(', ') })) : ''}${B.err ? red(B.err) : ''}
@@ -382,7 +387,7 @@ function accountPage() {
     ${card(`<a class="lrow" href="#/orders"><b>${esc(t('profile.payments'))}</b><small>${esc(t('profile.paymentsSub'))}</small></a>
       <a class="lrow" href="#/measures"><b>${esc(t('profile.measureProfiles'))}</b></a>`)}
     ${card(`${label(t('common.language'))}<div class="jchips">${chip(lang() === 'en', 'setLang', 'en', 'English')}${chip(lang() === 'hi', 'setLang', 'hi', 'हिंदी')}</div>`)}
-    ${card(`${tog(me.waUpdates !== false, 'waUpd', t('waupd.label'), t('waupd.sub', { defaultValue: '' }))}${tog(!!me.waOptIn, 'waOpt', t('waopt.label'), t('waopt.profileSub', { defaultValue: '' }))}`)}
+    ${card(`${tog(me.waUpdates === true, 'waUpd', t('waupd.label'), t('waupd.sub', { defaultValue: '' }))}${tog(!!me.waOptIn, 'waOpt', t('waopt.label'), t('waopt.profileSub', { defaultValue: '' }))}`)}
     ${card(`<a class="lrow" href="${WA}" target="_blank" rel="noopener"><b>${esc(t('profile.helpTitle'))}</b><small>${esc(t('profile.helpSub'))}</small></a>
       <a class="lrow" href="/terms.html"><b>${esc(t('profile.termsTitle'))}</b></a>
       <a class="lrow" href="/partners/"><b>${esc(t('profile.joinTitle', { defaultValue: 'Work with Laara’s' }))}</b><small>${esc(t('profile.joinSub', { defaultValue: '' }))}</small></a>`)}
@@ -960,6 +965,7 @@ const ACT = {
   method: (el) => { S.book.method = el.dataset.val; render(); },
   day: (el) => { S.book.day = Number(el.dataset.val); S.book.slot = null; render(); },
   slot: (el) => { S.book.slot = el.dataset.val; render(); },
+  waUpdBook: () => { S.book.waUpd = !waUpdOn(); render(); },
   trial: () => { if (S.book.trial) S.book.askSkip = true; else S.book.trial = true; render(); },
   useLoc: async () => {
     S.book.locMsg = words('locBusy'); S.book.locBad = false; render();
@@ -1125,7 +1131,7 @@ const ACT = {
     A.busy = false; render();
   },
   setLang: (el) => { const want = el.dataset.val; if (lang() !== want) { const b = document.getElementById('langBtn'); if (b) b.click(); } if (S.user) saveMe({ language: want }); },
-  waUpd: () => saveMe({ waUpdates: !(S.me && S.me.waUpdates !== false) }),
+  waUpd: () => saveMe({ waUpdates: !(S.me && S.me.waUpdates === true), waUpdatesAt: Date.now(), waUpdatesSource: 'profile', waUpdatesText: WA_CONSENT_VERSION }),
   waOpt: () => saveMe({ waOptIn: !(S.me && S.me.waOptIn), waOptInSource: 'web' }),
   logout: async () => { await signOut(auth).catch(() => {}); S.user = null; S.orders = null; S.me = null; S.meas = null; S.req = null; S.otp = { phone: '', sent: null, code: '', msg: '', busy: false }; onRoute(); },
 };
@@ -1144,6 +1150,7 @@ async function placeBooking() {
     const style = findStyle(S.draft.sel.styleId);
     const isAlteration = style.group === 'alteration';
     const r = await call('bookOrder', {
+      waConsent: waUpdOn(), waConsentSource: 'website',
       address: a, sel: S.draft.sel, option: S.draft.option, measureMethod: st.method, pickupDay: st.day, pickupSlot: st.slot,
       measurementProfileId: st.method === 'saved' ? (S.profiles[0] && S.profiles[0].id) || null : null,
       trialWanted: isAlteration ? true : B.trial, autoMoveOk: B.autoMove, geo: (S.draft.geoExact && S.draft.geo) || null, geoExact: !!S.draft.geoExact, fabric: S.draft.fabric || null, needBy: S.draft.needBy || null,

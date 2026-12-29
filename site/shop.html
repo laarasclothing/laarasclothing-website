@@ -181,7 +181,7 @@ body.hi .shop-head p{letter-spacing:0}
       <small class="incl" style="display:block;margin-top:4px"><span data-l="en">Order online any time, 24 hours. The earliest free pickup slot is shown first.</span><span data-l="hi">ऑनलाइन ऑर्डर 24 घंटे करें। सबसे पहला खाली पिकअप समय ऊपर दिखता है।</span></small></label>
     <label class="field"><span data-l="en">Need it by (optional)</span><span data-l="hi">कब तक चाहिए (वैकल्पिक)</span><input id="cDate" type="date"></label>
     <label class="field"><span data-l="en">Notes for the tailor (optional)</span><span data-l="hi">दर्ज़ी के लिए नोट (वैकल्पिक)</span><textarea id="cNote" rows="2"></textarea></label>
-    <label class="radio" style="align-items:flex-start;font-size:14px"><input type="checkbox" id="waOptin" checked> <span><span data-l="en">Send me order updates on WhatsApp (booking, pickup, ready, delivery) from +91 62800 80140</span><span data-l="hi">मुझे ऑर्डर की जानकारी (बुकिंग, पिकअप, तैयार, डिलीवरी) WhatsApp पर +91 62800 80140 से भेजें</span></span></label>
+    <label class="radio" style="align-items:flex-start;font-size:14px"><input type="checkbox" id="waOptin"> <span><span data-l="en">Send order updates (pickup, trial, delivery) and my tax invoice on WhatsApp from Laara's, +91 62800 80140. Not offers; stop any time. If you leave this off, your bill is in My orders.</span><span data-l="hi">ऑर्डर अपडेट (पिकअप, ट्रायल, डिलीवरी) और मेरा टैक्स इनवॉइस Laara's (+91 62800 80140) की ओर से WhatsApp पर भेजें। ऑफ़र नहीं; कभी भी बंद करें। इसे न चुनें तो बिल "मेरे ऑर्डर" में मिलेगा।</span></span></label>
     <label class="radio" style="align-items:flex-start;font-size:14px"><input type="checkbox" id="mktOptin"> <span><span data-l="en">Also send me new designs and seasonal updates on WhatsApp (you can stop anytime)</span><span data-l="hi">मुझे नए डिज़ाइन और सीज़न की जानकारी भी WhatsApp पर भेजें (कभी भी बंद कर सकते हैं)</span></span></label>
   </div>
   <div class="box2" id="otpBox" hidden>
@@ -454,7 +454,7 @@ placeBtn.onclick=async()=>{
     }
     const [dayMs,slot]=slotV.split('|');
     const res=await LB.book({lines,express:T.express,address:{name,line1:addr,landmark:'',area,pincode:pin},measureMethod:T.measure?'fitExpert':'sampleGarment',
-      pickupDay:Number(dayMs),pickupSlot:slot,geo:LB.geo(),trialWanted:T.trial,needBy:date||null,note,waOptIn:document.getElementById('waOptin').checked,lang:isHi()?'hi':'en'});
+      pickupDay:Number(dayMs),pickupSlot:slot,geo:LB.geo(),trialWanted:T.trial,needBy:date||null,note,waConsent:document.getElementById('waOptin').checked,waOptIn:document.getElementById('mktOptin').checked,lang:isHi()?'hi':'en'});
     if(!res.done.length)throw new Error(res.failed[0]&&res.failed[0].why||'error');
     // copy for the Google Sheet + admin email (the server already sends the customer's WhatsApp confirmation)
     if(ORDER_ENDPOINT){const slotTxt=document.getElementById('cSlot').selectedOptions[0].textContent;

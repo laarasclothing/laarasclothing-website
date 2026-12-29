@@ -124,7 +124,7 @@ async function bookNow(b) {
   if (!c) throw new Error('city');
   if (b.measureMethod === 'fitExpert' && !slotInHours(b.pickupSlot, visitHours(c, b.pickupDay))) throw new Error('visitHours');
   const u = auth.currentUser;
-  await setDoc(doc(db, 'users', u.uid), { name: b.address.name, address: b.address.line1, landmark: '', area: b.address.area || '', pincode: b.address.pincode, cityId: c.id, language: b.lang === 'en' ? 'en' : 'hi', ...(b.waOptIn != null ? { waOptIn: !!b.waOptIn } : {}) }, { merge: true }).catch(() => {});
+  await setDoc(doc(db, 'users', u.uid), { name: b.address.name, address: b.address.line1, landmark: '', area: b.address.area || '', pincode: b.address.pincode, cityId: c.id, language: b.lang === 'en' ? 'en' : 'hi', ...(b.waOptIn ? { waOptIn: true, waOptInAt: Date.now(), waOptInSource: 'shop' } : {}) }, { merge: true }).catch(() => {});
   markSignedIn(u, String(b.address.name || '').trim().split(/\s+/)[0].slice(0, 20));
   const { garments } = selections(b.lines, b.express);
   const keys = keysFor(JSON.stringify([garments.map((g) => g.sel), b.address, b.pickupDay, b.pickupSlot, b.measureMethod]), garments.length);
@@ -135,6 +135,7 @@ async function bookNow(b) {
     if (!option || !priceSelection(g.sel, c)) { failed.push({ name: g.name, why: 'studio' }); continue; }
     try {
       const r = await call('bookOrder', {
+        waConsent: typeof b.waConsent === 'boolean' ? b.waConsent : undefined, waConsentSource: 'shop',
         address: b.address, sel: g.sel, option, measureMethod: b.measureMethod, pickupDay: b.pickupDay, pickupSlot: b.pickupSlot,
         measurementProfileId: null, trialWanted: b.trialWanted, autoMoveOk: true,
         geo: b.geo || null, geoExact: !!b.geo, fabric: b.note ? { note: b.note.slice(0, 200) } : null, needBy: b.needBy || null, bookKey: keys[i],
