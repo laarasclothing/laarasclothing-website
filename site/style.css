@@ -290,10 +290,11 @@ main.book~.lc-btn{bottom:96px}
 .lc-err{margin:0;color:#B3261E;font-size:13px;padding:0 14px}.lc-err:empty{display:none}
 .lc-human{background:none;border:0;color:var(--plum);text-decoration:underline;font:600 14px var(--sans);padding:12px;cursor:pointer}
 .lc-bar{display:flex;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
-.lc-bar input,.lc-leave input{font:16px var(--sans);border:1px solid var(--line);border-radius:22px;padding:10px 16px;min-width:0;background:#fff;color:var(--ink)}
+.lc-bar input,.lc-leave input,.lc-leave select{font:16px var(--sans);border:1px solid var(--line);border-radius:22px;padding:10px 16px;min-width:0;background:#fff;color:var(--ink)}
 .lc-bar input{flex:1}
 .lc-send{width:46px;height:46px;border:0;border-radius:50%;background:var(--plum);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
 .lc-leave{background:#fff;border:1px solid var(--gold);border-radius:14px;padding:12px;display:grid;gap:8px;width:100%;font-size:14px}
+.lc-leave label{display:grid;gap:4px;font-weight:600}
 .lc-leave p{margin:0;color:var(--muted);font-size:13px}.lc-leave button{background:var(--plum);color:#fff;border:0;border-radius:999px;padding:11px;font:600 14px var(--sans);cursor:pointer}
 @media(max-width:760px){
   body.has-dock .lc-btn,body.has-dock .wa-float~.lc-btn{bottom:calc(128px + env(safe-area-inset-bottom));right:12px}
