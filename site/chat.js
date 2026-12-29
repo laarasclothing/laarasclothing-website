@@ -9,18 +9,19 @@
       note:"Quick answers come from Laara's Assistant. It is automatic and may make mistakes. For anything important, tap Talk to the Studio.",
       ph:'Type your message',send:'Send',typing:'Typing…',human:'Talk to the Studio',wa:'Continue on WhatsApp',bot:"Laara's Assistant",staff:'Studio Manager',
       ask:['How much does stitching cost?','How many days does it take?','How do you take measurements?'],
-      lt:'Leave your number (optional)',ls:'If you close the chat, the Studio Manager can call or WhatsApp you.',name:'Your name',phone:'Mobile number',save:'Save my number',
+      lt:'Connect to the Studio Manager',ls:'Choose your city. Your name and number are optional, but with them the Studio Manager can also call or WhatsApp you.',city:'Your city',soon:'coming soon',name:'Your name',phone:'Mobile number',save:'Connect me',badCity:'Choose your city.',
       sendFailed:'Not sent. Check your internet and try again.',dailyLimit:"You have reached today's chat limit. Please WhatsApp us.",badPhone:'Enter a 10-digit mobile number.',loading:'Opening chat…',privacy:'Privacy policy'},
     hi:{chat:'चैट',title:'हमसे चैट करें',close:'चैट बंद करें',hello:'नमस्ते! दाम, डिज़ाइन, पिकअप, ट्रायल या अपने ऑर्डर के बारे में पूछें। ज़रूरत हो तो स्टूडियो मैनेजर भी जवाब देंगे।',
       note:"तुरंत जवाब Laara's Assistant देता है। यह ऑटोमैटिक है, इसमें गलती हो सकती है। ज़रूरी बात के लिए 'स्टूडियो से बात करें' दबाएँ।",
       ph:'अपना संदेश लिखें',send:'भेजें',typing:'लिख रहे हैं…',human:'स्टूडियो से बात करें',wa:'WhatsApp पर जारी रखें',bot:"Laara's Assistant",staff:'स्टूडियो मैनेजर',
       ask:['सिलाई के दाम क्या हैं?','कितने दिन लगते हैं?','नाप कैसे लेते हैं?'],
-      lt:'अपना नंबर छोड़ें (ज़रूरी नहीं)',ls:'चैट बंद करने पर भी स्टूडियो मैनेजर आपको फ़ोन या WhatsApp कर सकेंगे।',name:'आपका नाम',phone:'मोबाइल नंबर',save:'मेरा नंबर सेव करें',
+      lt:'स्टूडियो मैनेजर से जुड़ें',ls:'अपना शहर चुनें। नाम और नंबर देना ज़रूरी नहीं, पर देने से स्टूडियो मैनेजर आपको फ़ोन या WhatsApp भी कर सकेंगे।',city:'आपका शहर',soon:'जल्द आ रहा है',name:'आपका नाम',phone:'मोबाइल नंबर',save:'जोड़ें',badCity:'अपना शहर चुनें।',
       sendFailed:'संदेश नहीं गया। इंटरनेट देखकर फिर कोशिश करें।',dailyLimit:'आज की चैट सीमा पूरी हो गई। कृपया WhatsApp करें।',badPhone:'10 अंकों का मोबाइल नंबर लिखें।',loading:'चैट खुल रही है…',privacy:'प्राइवेसी पॉलिसी'}
   };
   var lang=function(){return B.classList.contains('hi')?'hi':'en'},t=function(k){return T[lang()][k]};
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
   var linked=function(s){return esc(s).replace(/https:\/\/laarasclothing\.in\/[\w\-\/.#]*/g,function(u){return '<a href="'+u+'">'+u.replace('https://','')+'</a>'}).replace(/\n/g,'<br>')};
+  var cities=function(){var a=window.LAARAS_CITIES||{};return Object.keys(a).map(function(k){return a[k]}).filter(function(c){return c.status==='live'||c.status==='soon'}).sort(function(x,y){return (x.status==='live'?0:1)-(y.status==='live'?0:1)})};
   var STORE='laaraChat',WEEK=7*864e5;
   var mem=function(){try{return JSON.parse(localStorage.getItem(STORE)||'null')||{}}catch(e){return {}}};
   var keep=function(x){try{localStorage.setItem(STORE,JSON.stringify(Object.assign(mem(),x)))}catch(e){}};
@@ -46,18 +47,23 @@
   var bub=function(cls,who,html){return '<div class="lc-b '+cls+'">'+(who?'<small>'+esc(who)+'</small>':'')+html+'</div>'};
   function draw(){
     labels();if(!S.open)return;
-    var f=log.querySelector('.lc-leave'),old=f?{n:f.elements.name.value,p:f.elements.phone.value}:null; /* keep what is typed in the form */
+    var f=log.querySelector('.lc-leave'),old=f?{c:f.elements.city.value,n:f.elements.name?f.elements.name.value:'',p:f.elements.phone?f.elements.phone.value:''}:null; /* keep what is typed in the form */
     var h='<p class="lc-note">'+esc(t('note'))+' <a href="/privacy.html">'+esc(t('privacy'))+'</a></p>'+bub('them','',esc(t('hello')));
-    if(!S.msgs.length&&!S.pend)h+=T[lang()].ask.map(function(a){return '<button type="button" class="lc-ask">'+esc(a)+'</button>'}).join('');
+    if(!S.msgs.length&&!S.pend&&!S.leave)h+=T[lang()].ask.map(function(a){return '<button type="button" class="lc-ask">'+esc(a)+'</button>'}).join('');
     h+=S.msgs.map(function(m){return m.dir==='in'?bub('me','',linked(m.text)):bub(m.by==='staff'?'staff':'them',t(m.by==='staff'?'staff':'bot'),linked(m.text))}).join('');
     if(S.pend&&!S.msgs.some(function(m){return m.dir==='in'&&m.at>S.pend.after}))h+=bub('me wait','',esc(S.pend.text));
     if(S.busy)h+='<p class="lc-typing">'+esc(t('typing'))+'</p>';
-    if(S.leave)h+='<form class="lc-leave"><b>'+esc(t('lt'))+'</b><p>'+esc(t('ls'))+'</p><input name="name" maxlength="60" autocomplete="name" placeholder="'+esc(t('name'))+'" aria-label="'+esc(t('name'))+'"><input name="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="'+esc(t('phone'))+'" aria-label="'+esc(t('phone'))+'"><button type="submit">'+esc(t('save'))+'</button></form>';
+    if(S.leave){ /* Talk to the Studio: the city decides which Studio Manager gets the chat */
+      var guest=!(F&&F.auth.currentUser&&!F.auth.currentUser.isAnonymous),now=old?old.c:(window.LAARAS_CITY||{}).id;
+      h+='<form class="lc-leave"><b>'+esc(t('lt'))+'</b>'+(guest?'<p>'+esc(t('ls'))+'</p>':'')+'<label>'+esc(t('city'))+'<select name="city">'+cities().map(function(c){
+        return '<option value="'+esc(c.id)+'"'+(c.id===now?' selected':'')+'>'+esc((c.name&&(c.name[lang()]||c.name.en))||c.id)+(c.status==='live'?'':' ('+esc(t('soon'))+')')+'</option>'}).join('')+'</select></label>'+
+        (guest?'<input name="name" maxlength="60" autocomplete="name" placeholder="'+esc(t('name'))+'" aria-label="'+esc(t('name'))+'"><input name="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="'+esc(t('phone'))+'" aria-label="'+esc(t('phone'))+'">':'')+'<button type="submit">'+esc(t('save'))+'</button></form>';
+    }
     var foc=document.activeElement&&log.contains(document.activeElement)?document.activeElement.name:null;
     log.innerHTML=h;
-    if(old&&S.leave){var g=log.querySelector('.lc-leave');g.elements.name.value=old.n;g.elements.phone.value=old.p;if(foc&&g.elements[foc])g.elements[foc].focus()}
+    if(old&&S.leave){var g=log.querySelector('.lc-leave');if(g.elements.name){g.elements.name.value=old.n;g.elements.phone.value=old.p}if(foc&&g.elements[foc])g.elements[foc].focus()}
     log.scrollTop=log.scrollHeight;
-    q('.lc-err').innerHTML=S.err?esc(t(S.err))+(S.err==='badPhone'?'':' <a href="https://wa.me/916280080140" target="_blank" rel="noopener">'+esc(t('wa'))+'</a>'):'';
+    q('.lc-err').innerHTML=S.err?esc(t(S.err))+(S.err==='badPhone'||S.err==='badCity'?'':' <a href="https://wa.me/916280080140" target="_blank" rel="noopener">'+esc(t('wa'))+'</a>'):'';
     var last=S.msgs[S.msgs.length-1];if(last)keep({seen:last.at,at:last.at});
   }
 
@@ -107,7 +113,7 @@
     return session().then(function(){return call(d)}).then(function(r){
       var guest=F.auth.currentUser&&F.auth.currentUser.isAnonymous;
       keep(guest&&r.key?{key:r.key,at:Date.now()}:{at:Date.now()});
-      if(guest&&r.human)S.leave=true;
+      if(r.form)S.leave=true;
       return true;
     }).catch(function(e){S.err=/dailyLimit/.test(e&&e.message)?'dailyLimit':/phone/.test(e&&e.message)?'badPhone':'sendFailed';return false})
       .then(function(ok){S.busy=false;S.pend=null;draw();return ok});
@@ -125,11 +131,13 @@
   q('.lc-x').addEventListener('click',function(){toggle(false)});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&S.open)toggle(false)});
   q('.lc-bar').addEventListener('submit',function(e){e.preventDefault();send(input.value)});
-  q('.lc-human').addEventListener('click',function(){run({act:'human'})});
+  q('.lc-human').addEventListener('click',function(){S.err='';S.leave=true;draw()});
   log.addEventListener('click',function(e){var a=e.target.closest('.lc-ask');if(a)send(a.textContent)});
-  log.addEventListener('submit',function(e){e.preventDefault();var f=e.target,p=f.elements.phone.value.replace(/\D/g,'').replace(/^(?:0|91)(?=\d{10}$)/,'');
-    if(!/^[6-9]\d{9}$/.test(p)){S.err='badPhone';draw();return}
-    run({act:'contact',name:f.elements.name.value,phone:p}).then(function(ok){if(ok){S.leave=false;draw()}})});
+  log.addEventListener('submit',function(e){e.preventDefault();var f=e.target.elements,raw=f.phone?f.phone.value.trim():'',p=raw.replace(/\D/g,'').replace(/^(?:0|91)(?=\d{10}$)/,'');
+    if(!f.city.value){S.err='badCity';draw();return}
+    if(raw&&!/^[6-9]\d{9}$/.test(p)){S.err='badPhone';draw();return}
+    var d={act:'human',pick:true,cityId:f.city.value};if(f.name&&f.name.value.trim())d.name=f.name.value;if(raw)d.phone=p;
+    run(d).then(function(ok){if(ok){S.leave=false;draw()}})});
   new MutationObserver(function(){if(T.now!==lang()){T.now=lang();draw()}}).observe(B,{attributes:true,attributeFilter:['class']});
   T.now=lang();labels();
   if(mem().at&&Date.now()-mem().at<WEEK)setTimeout(function(){boot().catch(function(){})},2500); /* a reply since the last visit shows as a number on the button */
