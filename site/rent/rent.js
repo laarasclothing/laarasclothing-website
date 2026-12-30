@@ -1,7 +1,8 @@
 // Outfit on rent, the renter's part on the website (canvas W2, R19, R2, R3, R20, R4–R8). Lalit 30 Dec 2026:
 // "Make all flows.. implement all screens". Same server, rules and wording as the app (app PR 210):
 // rentAccess gates renting (coming soon for everyone except testers and staff until Admin opens it),
-// rentOutfits / rentDays for the catalogue and dates, bookRent / rentPayLink / cancelRent / changeRentDate.
+// rentOutfits / rentDays for the catalogue and dates, bookRent / rentPayLink / cancelRent / changeRentDate,
+// home trial requestRentTrial / rentTrialPayLink (app PR 213). termsDraft errors show rent.err.termsDraft.
 import {
   initializeApp, getAuth, RecaptchaVerifier, signInWithPhoneNumber, signInWithCustomToken, signInAnonymously, onAuthStateChanged,
   getFunctions, httpsCallable, getFirestore, collection, doc, getDoc, getDocs, query, where,
@@ -170,6 +171,8 @@ async function pageOutfit(id) {
       <label class="radio"><input type="radio" name="dl" value="studio" ${delivery === 'studio' ? 'checked' : ''}><span><b>${esc(t('rent.atStudioPick'))}</b></span></label>
       <label class="radio"><input type="radio" name="dl" value="home" ${delivery === 'home' ? 'checked' : ''}><span><b>${esc(t('rent.toHome', { fee: rs(r.deliveryFee) }))}</b><br><span class="note">${esc(t('rent.toHomeSub'))}</span></span></label>
       <div id="addr" ${delivery === 'home' ? '' : 'hidden'}><label class="field">${esc(t('rent.f.address'))}<input id="aLine" maxlength="200"></label><label class="field">${esc(t('rent.f.pincode'))}<input id="aPin" inputmode="numeric" maxlength="6"></label></div>
+      <div class="rt-card"><b>${esc(t('rent.trialTitle'))}</b><p class="note">${esc(t('rent.trialSub', { max: r.homeTrialMaxOutfits, fee: rs(r.homeTrialFee), days: r.trialCreditDays }))}</p>
+        <a class="rt-btn ghost" href="#/try/${encodeURIComponent(o.id)}">${esc(t('rent.tryHome', { fee: rs(r.homeTrialFee) }))}</a></div>
       <h2>${esc(t('rent.bill'))}</h2><div class="rt-card">
         <div class="rt-row"><span>${esc(t('rent.rentLine'))}</span><span>${rs(bill.rent)}</span></div>
         <div class="rt-row b"><span>${esc(t('rent.advanceNow', { pct: r.advancePct }))}</span><span>${rs(bill.advance)}</span></div>
@@ -258,14 +261,71 @@ async function pageBooking(id) {
   });
 }
 
+// Home trial (app PR 213): FitXprt brings 1–2 outfits on a day from tomorrow up to 14 days ahead.
+async function pageTrial(firstId) {
+  if (!access) await loadAccess();
+  if (!access.canTake) { location.hash = '#/'; return; }
+  if (!outfits) await loadOutfits();
+  const r = rules(); const c = city();
+  const max = r.homeTrialMaxOutfits || 2;
+  let picked = (outfits || []).some((o) => o.id === firstId) ? [firstId] : [];
+  let day = null, busy = false;
+  const days = RENT.dayList(RENT.addDays(today(), 1), RENT.addDays(today(), 14));
+  const draw = () => {
+    root.innerHTML = tabs('home') + `<h2>${esc(t('rent.trialTitle'))}</h2>
+      <p class="note">${esc(t('rent.trialSub', { max, fee: rs(r.homeTrialFee), days: r.trialCreditDays }))}</p>
+      <h2>${esc(t('rent.trialPick', { max }))}</h2>
+      <div class="rt-grid" id="tp">${(outfits || []).map((o) => `<button class="rt-card rt-pick ${picked.includes(o.id) ? 'on' : ''}" data-o="${esc(o.id)}" style="text-align:left;cursor:pointer;${picked.includes(o.id) ? 'outline:2px solid var(--plum)' : ''}">
+        ${o.photos && o.photos[0] ? `<img src="${esc(o.photos[0])}" alt="" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px">` : ''}<b>${esc(o.title)}</b><br><span class="note">${rs(o.rentPrice)}</span></button>`).join('')}</div>
+      <h2>${esc(t('rent.trialDay'))}</h2>
+      <div class="rt-chips" id="td">${days.map((d) => `<button data-d="${d}" class="${d === day ? 'on' : ''}">${esc(dayLabel(d))}</button>`).join('')}</div>
+      <label class="field">${esc(t('rent.f.address'))}<input id="tLine" maxlength="200"></label>
+      <label class="field">${esc(t('rent.f.pincode'))}<input id="tPin" inputmode="numeric" maxlength="6"></label>
+      ${signedIn() ? '' : signInBox(lang() === 'hi' ? 'बुक करने के लिए साइन इन करें' : 'Sign in to book')}
+      <p class="err" id="tErr"></p><button class="rt-btn" id="tGo" ${signedIn() ? '' : 'disabled'}>${esc(t('rent.trialPay', { fee: rs(r.homeTrialFee) }))}</button>`;
+    const keep = { line: draw.line || '', pin: draw.pin || '' }; $('tLine').value = keep.line; $('tPin').value = keep.pin;
+    const save = () => { draw.line = $('tLine').value; draw.pin = $('tPin').value; };
+    $('tLine').addEventListener('input', save); $('tPin').addEventListener('input', save);
+    $('tp').addEventListener('click', (e) => { const b = e.target.closest('[data-o]'); if (!b) return; const id = b.dataset.o;
+      picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id].slice(-max); draw(); });
+    $('td').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) { day = b.dataset.d; draw(); } });
+    wireSignIn(async () => { await loadAccess(); draw(); });
+    $('tGo').addEventListener('click', async () => {
+      const err = $('tErr'); err.textContent = ''; if (busy) return;
+      if (!picked.length || picked.length > max) { err.textContent = t('rent.err.trialOutfits'); return; }
+      if (!day) { err.textContent = t('rent.err.date'); return; }
+      const address = { line: ($('tLine').value || '').trim(), pincode: digits($('tPin').value, 6), area: '' };
+      if (address.line.length < 5) { err.textContent = t('rent.err.address'); return; }
+      if (address.pincode.length !== 6) { err.textContent = t('rent.err.pincode'); return; }
+      if (addressProblem(c, { pincode: address.pincode })) { err.textContent = t('rent.err.outsideCity'); return; }
+      busy = true; $('tGo').disabled = true;
+      try {
+        const res = await call('requestRentTrial', { cityId: cityId(), outfitIds: picked, day, address, geo: null });
+        const pay = await call('rentTrialPayLink', { trialId: res.trialId }).catch(() => null);
+        location.hash = '#/mine';
+        if (pay && pay.url) window.location.href = pay.url;
+      } catch (e) { err.textContent = errWords(e); } finally { busy = false; const b = $('tGo'); if (b) b.disabled = false; }
+    });
+  };
+  draw();
+}
+
 async function pageMine() {
   if (!signedIn()) { root.innerHTML = tabs('mine') + signInBox(lang() === 'hi' ? 'अपने किराए देखने के लिए साइन इन करें' : 'Sign in to see your rentals'); wireSignIn(route); return; }
   root.innerHTML = tabs('mine') + `<p class="note">${esc(t('common.loading'))}</p>`;
   let list = [];
   try { const s = await getDocs(query(collection(db, 'rentBookings'), where('renterUid', '==', auth.currentUser.uid))); list = s.docs.map((d) => ({ id: d.id, ...d.data() })); } catch (e) { /* none */ }
   list.sort((a, b) => (b.eventDay || '').localeCompare(a.eventDay || ''));
-  root.innerHTML = tabs('mine') + (list.length ? list.map((b) => `<a class="rt-card" style="display:flex;justify-content:space-between;gap:10px;text-decoration:none;color:inherit" href="#/b/${encodeURIComponent(b.id)}"><span><b>${esc(b.outfitTitle)}</b><br><span class="note">${esc(dayLabel(b.eventDay))}</span></span><span class="rt-pill ${['cancelled', 'lost'].includes(b.status) ? 'red' : 'ok'}">${esc(t(`rent.bStatus.${b.status}`))}</span></a>`).join('')
+  let trials = [];
+  try { const s = await getDocs(query(collection(db, 'rentTrials'), where('renterUid', '==', auth.currentUser.uid))); trials = s.docs.map((d) => ({ id: d.id, ...d.data() })); } catch (e) { /* none */ }
+  trials.sort((a, b) => (b.day || '').localeCompare(a.day || ''));
+  const trialHtml = trials.length ? `<h2>${esc(t('rent.trialTitle'))}</h2>` + trials.map((x) => `<div class="rt-card"><div style="display:flex;justify-content:space-between;gap:10px"><span><b>${esc((x.outfitTitles || []).join(', '))}</b><br><span class="note">${esc(dayLabel(x.day))}</span></span><span class="rt-pill ${x.status === 'notHome' ? 'red' : 'ok'}">${esc(t(`rent.trialStatus.${x.status}`))}</span></div>
+    ${x.status === 'held' ? `<button class="rt-btn" data-trial="${esc(x.id)}">${esc(t('rent.payTrial', { amount: rs(x.fee) }))}</button>` : ''}</div>`).join('') + '<p class="err" id="mErr"></p>' : '';
+  root.innerHTML = tabs('mine') + trialHtml + (list.length ? list.map((b) => `<a class="rt-card" style="display:flex;justify-content:space-between;gap:10px;text-decoration:none;color:inherit" href="#/b/${encodeURIComponent(b.id)}"><span><b>${esc(b.outfitTitle)}</b><br><span class="note">${esc(dayLabel(b.eventDay))}</span></span><span class="rt-pill ${['cancelled', 'lost'].includes(b.status) ? 'red' : 'ok'}">${esc(t(`rent.bStatus.${b.status}`))}</span></a>`).join('')
     : `<p class="note">${esc(t('rent.noRentals'))}</p>`) + `<a class="rt-btn ghost" href="#/">${esc(t('rent.browse'))}</a>`;
+  root.querySelectorAll('[data-trial]').forEach((x) => x.addEventListener('click', async () => {
+    x.disabled = true; try { const p = await call('rentTrialPayLink', { trialId: x.dataset.trial }); window.location.href = p.url; } catch (e) { $('mErr').textContent = errWords(e); x.disabled = false; }
+  }));
 }
 
 /* ---------- router ---------- */
@@ -277,6 +337,7 @@ async function route() {
   try {
     if (p === 'o' && id) await pageOutfit(decodeURIComponent(id));
     else if (p === 'b' && id) await pageBooking(decodeURIComponent(id));
+    else if (p === 'try') await pageTrial(decodeURIComponent(id || ''));
     else if (p === 'mine') await pageMine();
     else await pageHome();
   } catch (e) { root.innerHTML = `<p class="err">${esc(t('rent.err.generic'))}</p>`; }

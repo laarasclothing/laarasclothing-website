@@ -28,6 +28,7 @@ export const RENT_DEFAULTS = {
   ownerMonths: 6, noticeDays: 15,
   lossPayDays: 15,        // a lost or ruined owner's outfit: agreed value to the owner within 15 days
   termsVersion: 'draft-30-dec-2026',
+  termsFinal: false, // Admin turns this on once the lawyer has checked the terms; until then only testers and staff can accept or rent
 };
 export const rentRules = (city) => ({ ...RENT_DEFAULTS, ...(city?.rent || {}) });
 
@@ -44,6 +45,17 @@ export function canTakeOnRent(city, { phone, admin = false, managerOf = null } =
   if (admin || (managerOf && managerOf === city?.id)) return true;
   const p = ten(phone);
   return !!p && (r.testers || []).map(ten).includes(p);
+}
+
+/** Staff or a tester: may try every step while renting is closed or the terms are still a draft. */
+export function isRentTester(city, { phone, admin = false, managerOf = null } = {}) {
+  if (admin || (managerOf && managerOf === city?.id)) return true;
+  const p = ten(phone);
+  return !!p && (rentRules(city).testers || []).map(ten).includes(p);
+}
+/** A real (public) acceptance of rent terms needs final terms (Lalit/lawyer); testers and staff may go through on the draft. */
+export function canAcceptRentTerms(city, who = {}) {
+  return rentRules(city).termsFinal === true || isRentTester(city, who);
 }
 
 // ---------- owners' offers ----------

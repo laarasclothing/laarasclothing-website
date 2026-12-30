@@ -159,6 +159,7 @@ const SERVER_WORDS = {
   tooMany: ['You have sent many outfits today. Please WhatsApp us for more.', 'आज आपने कई ड्रेस भेजी हैं। और के लिए हमें WhatsApp करें।'],
   signIn: ['Please sign in with the WhatsApp code again.', 'WhatsApp कोड से फिर साइन इन करें।'],
   otpAgain: ['Please get a new code and try again.', 'नया कोड लेकर फिर कोशिश करें।'],
+  termsDraft: ['Our rent terms are still being checked. You can accept once they are final; we will message you.', 'हमारी किराए की शर्तें अभी जाँची जा रही हैं। फ़ाइनल होने पर आप स्वीकार कर सकेंगे; हम आपको मैसेज करेंगे।'],
 };
 function serverWords(x) {
   const m = String(x && (x.message || x.code) || '');
