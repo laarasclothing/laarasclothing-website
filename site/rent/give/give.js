@@ -11,8 +11,8 @@ import { pinInfo, addressProblem } from '/addr-check.js';
 
 export const RULES = { minPhotos: 3, maxPhotos: 8, minBill: 10000, maxAgeYears: 3, maxBytes: 5 * 1024 * 1024 };
 // Bumped by the terms owner when the lawyer-checked text goes live; the server stores it with the acceptance.
-export const TERMS_VERSION = 'owner-draft-2026-12-30';
-const TERMS_URL = '/terms.html#rent';
+export const TERMS_VERSION = 'draft-30-dec-2026'; // RENT_DEFAULTS.termsVersion in the app's shared/rentals.js
+const TERMS_URL = '/rent/terms/';
 const TYPES = [['lehenga', 'Lehenga', 'लहंगा'], ['gown', 'Gown', 'गाउन'], ['saree', 'Saree', 'साड़ी'], ['suit', 'Suit / Sharara', 'सूट / शरारा'], ['sherwani', 'Sherwani', 'शेरवानी'], ['other', 'Other', 'अन्य']];
 
 const fb = initializeApp(firebaseConfig);
