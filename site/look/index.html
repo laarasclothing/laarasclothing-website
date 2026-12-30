@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shop the full look · Laara's Clothing (sample)</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#4A1942">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--plum:#4A1942;--plum-dark:#33102D;--gold:#E2C15A;--gold-deep:#8A6D0E;--rose-soft:#F8EDF1;--cream:#FBF6F1;--ink:#2B1A24;--muted:#6E5A66;--line:#EADCE2;--green:#1E7F4F;
+  --serif:'Cormorant Garamond',Georgia,serif;--sans:'Inter','Noto Sans Devanagari',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);background:var(--cream);color:var(--ink);line-height:1.5;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:20;background:rgba(251,246,241,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 16px}
+.top img{height:44px;width:auto;display:block}
+.lang{border:1.5px solid var(--plum);background:#fff;color:var(--plum);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px}
+.sample{background:#FFF4D6;color:#6B5200;text-align:center;font-size:13px;padding:6px 12px;border-bottom:1px solid #F0DFA6}
+.head{text-align:center;padding:12px 16px 0}
+.head h1{font-family:var(--serif);color:var(--plum);font-size:30px;line-height:1.1;margin:0}
+.head p{margin:6px auto 0;color:var(--muted);font-size:14px;max-width:520px}
+
+/* models row: selected one large in the centre, swipe to change */
+.stage{position:relative;max-width:1080px;margin:0 auto}
+.track{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:14px calc(50% - var(--w)/2) 6px;--w:min(44vw,250px);overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 var(--w);scroll-snap-align:center;padding:0 4px;transition:transform .25s ease,opacity .25s ease;transform:scale(.8);opacity:.6;transform-origin:50% 60%}
+.slide.on{transform:scale(1);opacity:1}
+.slide button{border:0;padding:0;background:none;width:100%;display:block}
+.slide .ph{display:block;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 10px 28px rgba(74,25,66,.16);aspect-ratio:480/617}
+.slide.on .ph{outline:3px solid var(--gold);outline-offset:-3px}
+.slide img{width:100%;height:100%;object-fit:cover;display:block}
+.slide .nm{display:block;text-align:center;font-weight:600;color:var(--plum);font-size:14px;margin-top:8px}
+.arrow{position:absolute;top:44%;z-index:3;width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:var(--plum);font-size:22px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none}
+.arrow.l{left:12px}.arrow.r{right:12px}
+@media(min-width:760px){.arrow{display:block}}
+.dots{display:flex;justify-content:center;gap:6px;margin:4px 0 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:#D9C6D1;transition:all .2s}
+.dots i.on{background:var(--plum);width:20px;border-radius:4px}
+.swipe{text-align:center;color:var(--muted);font-size:12px;margin:6px 0 0}
+@media(min-width:760px){.swipe{display:none}}
+
+/* the selected look */
+.look{max-width:760px;margin:14px auto 0;padding:0 14px 130px}
+.look h2{font-family:var(--serif);color:var(--plum);font-size:28px;margin:0;line-height:1.15}
+.look .sub{color:var(--muted);font-size:14px;margin:2px 0 12px}
+.pieces{display:grid;gap:10px}
+.piece{display:grid;grid-template-columns:88px 1fr;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;align-items:start}
+.piece.added{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
+.piece img{width:88px;height:113px;object-fit:cover;border-radius:10px;background:var(--rose-soft);display:block}
+.pt{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.pt b{font-size:15px}
+.pt .pr{font-weight:700;color:var(--plum);white-space:nowrap}
+.kind{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sizes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sizes button{min-width:40px;height:34px;padding:0 9px;border-radius:9px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:600}
+.sizes button.on{border-color:var(--plum);background:var(--plum);color:#fff}
+.sizes button.ms{font-weight:500}
+.piece.need .sizes button{border-color:#E0567A}
+.need-msg{display:none;color:#C2264E;font-size:12px;margin:-4px 0 6px}
+.piece.need .need-msg{display:block}
+.add{height:38px;padding:0 18px;border-radius:999px;border:1.5px solid var(--plum);background:#fff;color:var(--plum);font-weight:700;font-size:14px}
+.piece.added .add{background:var(--green);border-color:var(--green);color:#fff}
+.full{margin-top:14px;background:var(--plum);color:#fff;border-radius:18px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.full small{display:block;opacity:.8;font-size:12px}
+.full .tot{font-size:20px;font-weight:700}
+.complete{height:46px;padding:0 22px;border-radius:999px;border:0;background:var(--gold);color:var(--plum-dark);font-weight:700;font-size:15px}
+.note{font-size:12.5px;color:var(--muted);margin:12px 2px 0}
+
+/* bag bar */
+.bag{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:10px 14px calc(10px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .25s}
+.bag.show{transform:none}
+.bag .in{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bag b{color:var(--plum)}
+.bag .go{height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--plum);color:#fff;font-weight:700}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+[data-l="hi"]{display:none}body.hi [data-l="hi"]{display:inline}body.hi [data-l="en"]{display:none}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a href="/" aria-label="Laara's Clothing home"><img src="/img/logo.png" alt="Laara's Clothing by aRu" width="600" height="244"></a>
+  <button class="lang" id="langBtn" type="button">हिंदी</button>
+</div></header>
+<div class="sample"><span data-l="en">Sample page for review. Not linked from the live site; booking is not connected yet.</span><span data-l="hi">रिव्यू के लिए सैंपल पेज। लाइव साइट से जुड़ा नहीं है; बुकिंग अभी नहीं जुड़ी।</span></div>
+
+<section class="head">
+  <h1><span data-l="en">Shop the full look</span><span data-l="hi">पूरा लुक चुनें</span></h1>
+  <p><span data-l="en">Swipe to pick a look. Get each piece stitched separately, or the full set in one tap.</span><span data-l="hi">लुक चुनने के लिए स्वाइप करें। हर पीस अलग से सिलवाएं, या एक टैप में पूरा सेट।</span></p>
+</section>
+
+<div class="stage">
+  <button class="arrow l" id="prev" type="button" aria-label="Previous look">‹</button>
+  <div class="track" id="track" role="listbox" aria-label="Looks"></div>
+  <button class="arrow r" id="next" type="button" aria-label="Next look">›</button>
+</div>
+<div class="dots" id="dots"></div>
+<p class="swipe"><span data-l="en">← Swipe for more looks →</span><span data-l="hi">← और लुक के लिए स्वाइप करें →</span></p>
+
+<section class="look" id="look" aria-live="polite"></section>
+
+<div class="bag" id="bag"><div class="in">
+  <span id="bagTxt"></span>
+  <button class="go" id="bagGo" type="button"><span data-l="en">Book stitching</span><span data-l="hi">सिलाई बुक करें</span></button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Catalogue v4 stitching prices (same as /shop.html). Pictures: /img/styles/<prefix>-<slug>.webp
+const P = {
+  kurti: { 'Anarkali kurti':369, 'Short kurti / top':149, 'Straight kurti':199, 'A-line kurti':219, 'Long straight kurti':229 },
+  bottom:{ 'Churidar':179, 'Sharara':299, 'Palazzo':169, 'Patiala salwar':219, 'Gharara':339, 'Straight pant':199, 'Salwar':169, 'Dhoti pant':229, 'Cigarette pant':199 },
+  dupatta:{ 'Dupatta edging':49 }
+};
+const HI = { 'Anarkali kurti':'अनारकली कुर्ती','Short kurti / top':'छोटी कुर्ती / टॉप','Straight kurti':'सीधी कुर्ती','A-line kurti':'ए-लाइन कुर्ती','Long straight kurti':'लंबी सीधी कुर्ती',
+  'Churidar':'चूड़ीदार','Sharara':'शरारा','Palazzo':'प्लाज़ो','Patiala salwar':'पटियाला सलवार','Gharara':'गरारा','Straight pant':'सीधी पैंट','Salwar':'सलवार','Dhoti pant':'धोती पैंट','Cigarette pant':'सिगरेट पैंट','Dupatta edging':'दुपट्टा किनारी',
+  'Anarkali suit':'अनारकली सूट','Sharara suit':'शरारा सूट','Palazzo suit':'प्लाज़ो सूट','Patiala suit':'पटियाला सूट','Gharara suit':'गरारा सूट','A-line suit with pant':'ए-लाइन सूट पैंट के साथ','Straight suit with salwar':'सीधा सूट सलवार के साथ','Dhoti suit':'धोती सूट','Cigarette-pant suit':'सिगरेट-पैंट सूट' };
+const LOOKS = [
+  ['Anarkali suit',             'Anarkali kurti',      'Churidar',       true],
+  ['Sharara suit',              'Short kurti / top',   'Sharara',        true],
+  ['Palazzo suit',              'Straight kurti',      'Palazzo',        true],
+  ['Patiala suit',              'Straight kurti',      'Patiala salwar', true],
+  ['Gharara suit',              'Short kurti / top',   'Gharara',        true],
+  ['A-line suit with pant',     'A-line kurti',        'Straight pant',  true],
+  ['Straight suit with salwar', 'Straight kurti',      'Salwar',         true],
+  ['Dhoti suit',                'Short kurti / top',   'Dhoti pant',     false],
+  ['Cigarette-pant suit',       'Long straight kurti', 'Cigarette pant', false],
+];
+const SIZES = ['XS','S','M','L','XL','XXL'];
+const slug = s => s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const rs = n => '₹' + Number(n).toLocaleString('en-IN');
+const hi = () => document.body.classList.contains('hi');
+const nm = n => `<span data-l="en">${n}</span><span data-l="hi">${HI[n]||n}</span>`;
+const piecesOf = L => [
+  { kind:'kurti',  en:'Kurti',   hiK:'कुर्ती', name:L[1], img:`/img/styles/kurti-${slug(L[1])}.webp` },
+  { kind:'bottom', en:'Bottom',  hiK:'बॉटम',   name:L[2], img:`/img/styles/bottom-${slug(L[2])}.webp` },
+  ...(L[3] ? [{ kind:'dupatta', en:'Dupatta', hiK:'दुपट्टा', name:'Dupatta edging', img:'/img/styles/alter-dupatta-edging.webp', noSize:true }] : [])
+].map(p => ({ ...p, price:P[p.kind][p.name] }));
+
+// bag: key "look|kind" -> {name, price, size}
+const bag = new Map();
+const pick = {}; // chosen size per "look|kind" before adding
+let cur = 0;
+
+const track = document.getElementById('track'), dots = document.getElementById('dots'), look = document.getElementById('look');
+track.innerHTML = LOOKS.map((L,i) => `<div class="slide" data-i="${i}" role="option"><button type="button" data-go="${i}" aria-label="${L[0]}"><span class="ph"><img src="/img/styles/suit-${slug(L[0])}.webp" alt="" width="480" height="617" ${i>2?'loading="lazy"':''}></span><span class="nm">${nm(L[0])}</span></button></div>`).join('');
+dots.innerHTML = LOOKS.map(() => '<i></i>').join('');
+const slides = [...track.children];
+
+function centreIndex(){
+  const mid = track.scrollLeft + track.clientWidth/2; let best = 0, d = 1e9;
+  slides.forEach((s,i) => { const c = s.offsetLeft + s.offsetWidth/2; const dd = Math.abs(c-mid); if (dd < d) { d = dd; best = i; } });
+  return best;
+}
+function goTo(i, smooth=true){ i = Math.max(0, Math.min(LOOKS.length-1, i)); const s = slides[i]; lockUntil = Date.now() + (smooth ? 600 : 50); if (i !== cur) { cur = i; paint(); } track.scrollTo({ left: s.offsetLeft + s.offsetWidth/2 - track.clientWidth/2, behavior: smooth?'smooth':'auto' }); }
+let raf = 0;
+let lockUntil = 0;
+track.addEventListener('scroll', () => { if (Date.now() < lockUntil) return; clearTimeout(raf); raf = setTimeout(() => { const i = centreIndex(); if (i !== cur) { cur = i; paint(); } }, 60); }, { passive:true });
+track.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) goTo(+b.dataset.go); });
+document.getElementById('prev').onclick = () => goTo(cur-1);
+document.getElementById('next').onclick = () => goTo(cur+1);
+document.addEventListener('keydown', e => { if (e.key==='ArrowLeft') goTo(cur-1); if (e.key==='ArrowRight') goTo(cur+1); });
+
+function pieceHtml(L, p){
+  const k = L[0]+'|'+p.kind, inBag = bag.has(k), sz = inBag ? bag.get(k).size : pick[k];
+  return `<div class="piece${inBag?' added':''}" data-k="${k}">
+    <img src="${p.img}" alt="" width="88" height="113" loading="lazy">
+    <div>
+      <div class="kind"><span data-l="en">${p.en}</span><span data-l="hi">${p.hiK}</span></div>
+      <div class="pt"><b>${nm(p.name)}</b><span class="pr">${rs(p.price)}</span></div>
+      ${p.noSize ? `<p class="note" style="margin:6px 0 8px"><span data-l="en">Edging on your own dupatta. No size needed.</span><span data-l="hi">आपके अपने दुपट्टे पर किनारी। साइज़ की ज़रूरत नहीं।</span></p>`
+        : `<div class="sizes" role="group" aria-label="Size">${SIZES.map(s => `<button type="button" data-size="${s}" class="${sz===s?'on':''}">${s}</button>`).join('')}<button type="button" class="ms${sz==='Measure'?' on':''}" data-size="Measure"><span data-l="en">Measure me</span><span data-l="hi">नाप लें</span></button></div>
+           <p class="need-msg"><span data-l="en">Pick a size first</span><span data-l="hi">पहले साइज़ चुनें</span></p>`}
+      <button type="button" class="add" data-add="${k}">${inBag ? '<span data-l="en">Added ✓</span><span data-l="hi">जोड़ा ✓</span>' : '<span data-l="en">Add</span><span data-l="hi">जोड़ें</span>'}</button>
+    </div></div>`;
+}
+function paint(){
+  slides.forEach((s,i) => s.classList.toggle('on', i===cur));
+  [...dots.children].forEach((d,i) => d.classList.toggle('on', i===cur));
+  const L = LOOKS[cur], ps = piecesOf(L), total = ps.reduce((a,p) => a+p.price, 0);
+  const allIn = ps.every(p => bag.has(L[0]+'|'+p.kind));
+  look.innerHTML = `<h2>${nm(L[0])}</h2>
+    <p class="sub"><span data-l="en">${ps.length} pieces · stitching prices from our catalogue</span><span data-l="hi">${ps.length} पीस · कैटलॉग से सिलाई की कीमत</span></p>
+    <div class="pieces">${ps.map(p => pieceHtml(L,p)).join('')}</div>
+    <div class="full"><div><small><span data-l="en">Full look</span><span data-l="hi">पूरा लुक</span></small><span class="tot">${rs(total)}</span></div>
+      <button type="button" class="complete" id="complete">${allIn ? '<span data-l="en">Full look added ✓</span><span data-l="hi">पूरा लुक जोड़ा ✓</span>' : '<span data-l="en">Complete the look</span><span data-l="hi">पूरा लुक लें</span>'}</button></div>
+    <p class="note"><span data-l="en">Neck, sleeve and back designs, lining and fabric are chosen when you book. Not sure of your size? Tap "Measure me" and our FitXprt measures you at home. Free trial at your door on every order.</span><span data-l="hi">गला, बाजू, पीछे का डिज़ाइन, लाइनिंग और कपड़ा बुकिंग के समय चुनें। साइज़ पता नहीं? "नाप लें" दबाएं, हमारा FitXprt घर पर नाप लेगा। हर ऑर्डर पर घर पर मुफ़्त ट्रायल।</span></p>`;
+}
+look.addEventListener('click', e => {
+  const sb = e.target.closest('[data-size]');
+  if (sb) {
+    const card = sb.closest('.piece'), k = card.dataset.k, s = sb.dataset.size;
+    pick[k] = s;
+    // first size picked fills the other pieces of this look that have none yet
+    const L = LOOKS[cur]; piecesOf(L).forEach(p => { const kk = L[0]+'|'+p.kind; if (!p.noSize && !pick[kk] && !bag.has(kk)) pick[kk] = s; });
+    if (bag.has(k)) bag.get(k).size = s;
+    paint(); updateBag(); return;
+  }
+  const ab = e.target.closest('[data-add]');
+  if (ab) {
+    const k = ab.dataset.add, L = LOOKS[cur], p = piecesOf(L).find(x => L[0]+'|'+x.kind === k);
+    if (bag.has(k)) { bag.delete(k); paint(); updateBag(); toast(hi()?'हटाया':'Removed'); return; }
+    if (!p.noSize && !pick[k]) { ab.closest('.piece').classList.add('need'); return; }
+    bag.set(k, { name:p.name, price:p.price, size:p.noSize ? '' : pick[k] });
+    paint(); updateBag(); toast((hi()?(HI[p.name]||p.name)+' जोड़ा':p.name+' added')); return;
+  }
+  if (e.target.closest('#complete')) {
+    const L = LOOKS[cur], ps = piecesOf(L);
+    const missing = ps.filter(p => !p.noSize && !pick[L[0]+'|'+p.kind] && !bag.has(L[0]+'|'+p.kind));
+    if (missing.length) {
+      missing.forEach(p => look.querySelector(`[data-k="${CSS.escape(L[0]+'|'+p.kind)}"]`).classList.add('need'));
+      look.querySelector('.piece.need').scrollIntoView({ behavior:'smooth', block:'center' });
+      toast(hi()?'पहले साइज़ चुनें':'Pick your size first'); return;
+    }
+    ps.forEach(p => { const k = L[0]+'|'+p.kind; if (!bag.has(k)) bag.set(k, { name:p.name, price:p.price, size:p.noSize ? '' : pick[k] }); });
+    paint(); updateBag(); toast(hi()?'पूरा लुक जोड़ा':'Full look added');
+  }
+});
+function updateBag(){
+  const n = bag.size, t = [...bag.values()].reduce((a,x) => a+x.price, 0);
+  document.getElementById('bag').classList.toggle('show', n>0);
+  document.getElementById('bagTxt').innerHTML = `🛍️ <b>${n}</b> <span data-l="en">${n===1?'piece':'pieces'}</span><span data-l="hi">पीस</span> · <b>${rs(t)}</b>`;
+}
+document.getElementById('bagGo').onclick = () => toast(hi() ? 'सैंपल पेज: बुकिंग अभी नहीं जुड़ी' : 'Sample page: booking is not connected yet');
+let tt; function toast(m){ const el = document.getElementById('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 1800); }
+const lb = document.getElementById('langBtn');
+lb.onclick = () => { document.body.classList.toggle('hi'); lb.textContent = hi() ? 'English' : 'हिंदी'; try { localStorage.setItem('lang', hi()?'hi':'en'); } catch(e){} };
+try { if (localStorage.getItem('lang')==='hi') { document.body.classList.add('hi'); lb.textContent = 'English'; } } catch(e){}
+paint(); requestAnimationFrame(() => goTo(0, false));
+</script>
+</body>
+</html>
