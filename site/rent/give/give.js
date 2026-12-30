@@ -158,6 +158,7 @@ const SERVER_WORDS = {
   proofPhoto: ['Add the bill photo or a photo of you wearing it.', 'बिल की फ़ोटो या पहने हुए फ़ोटो जोड़ें।'],
   tooMany: ['You have sent many outfits today. Please WhatsApp us for more.', 'आज आपने कई ड्रेस भेजी हैं। और के लिए हमें WhatsApp करें।'],
   signIn: ['Please sign in with the WhatsApp code again.', 'WhatsApp कोड से फिर साइन इन करें।'],
+  otpAgain: ['Please get a new code and try again.', 'नया कोड लेकर फिर कोशिश करें।'],
 };
 function serverWords(x) {
   const m = String(x && (x.message || x.code) || '');
@@ -212,11 +213,11 @@ $('rgAgain').addEventListener('click', (e) => {
 
 /* ---------- My outfits (R24) ---------- */
 const STATUS = {
-  new: ['Sent · Studio will call', 'भेजी गई · स्टूडियो कॉल करेगा'],
-  visit: ['Bring it to the Studio', 'स्टूडियो लाएँ'],
-  checked: ['Checked · offer coming', 'जाँच हो गई · ऑफ़र आ रहा है'],
+  sent: ['Sent · Studio will call', 'भेजी गई · स्टूडियो कॉल करेगा'],
+  called: ['Bring it to the Studio', 'स्टूडियो लाएँ'],
+  checking: ['Being checked · offer coming', 'जाँच हो रही है · ऑफ़र आ रहा है'],
   offered: ['Offer for you', 'आपके लिए ऑफ़र'],
-  live: ['On rent', 'किराये पर'],
+  accepted: ['On rent with Laara\'s', 'Laara\'s के पास किराये पर'],
   refused: ['Not taken', 'नहीं ली गई'],
   withdrawn: ['Withdrawn', 'वापस ली गई'],
   declinedByOwner: ['You declined', 'आपने मना किया'],
@@ -244,22 +245,25 @@ async function showMine() {
 }
 function card(o) {
   const st = STATUS[o.status] || [o.status, o.status];
-  const cls = o.status === 'live' ? 'live' : /refused|withdrawn|declined/.test(o.status) ? 'bad' : '';
+  const cls = o.status === 'accepted' ? 'live' : /refused|withdrawn|declined/.test(o.status) ? 'bad' : '';
   const rows = [];
-  if (o.status === 'visit' && o.visitAt) rows.push([tx('Bring it on', 'लाने का दिन'), when(o.visitAt)]);
+  if (o.status === 'called' && o.visitAt) rows.push([tx('Bring it on', 'लाने का दिन'), when(o.visitAt)]);
   if (o.status === 'refused' && o.reason) rows.push([tx('Reason', 'कारण'), esc(o.reason)]);
-  if (o.status === 'offered' || o.status === 'live') {
+  if (o.status === 'offered' || o.status === 'accepted') {
     if (o.rentPrice) rows.push([tx('Rent per booking', 'हर बुकिंग का किराया'), rs(o.rentPrice)]);
     if (o.ownerShareEach) rows.push([tx('You get each time', 'हर बार आपको'), rs(o.ownerShareEach)]);
     if (o.agreedValue) rows.push([tx('Agreed value', 'तय क़ीमत'), rs(o.agreedValue)]);
+    if (o.deposit) rows.push([tx('Renter\'s deposit', 'किरायेदार की जमा राशि'), rs(o.deposit)]);
     if (o.untilMs) rows.push([tx('With us until', 'हमारे पास तक'), new Date(o.untilMs).toLocaleDateString(hi() ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' })]);
   }
   const acts = [];
   if (o.status === 'offered') acts.push(`<button class="btn rv-btn rv-gold" data-act="accept" data-id="${o.id}">${tx('Accept offer', 'ऑफ़र मानें')}</button>`, `<button class="btn rv-btn rv-ghost" data-act="decline" data-id="${o.id}">${tx('Decline', 'मना करें')}</button>`);
-  if (['new', 'visit', 'checked'].includes(o.status)) acts.push(`<button class="btn rv-btn rv-ghost" data-act="withdraw" data-id="${o.id}">${tx('Withdraw', 'वापस लें')}</button>`);
+  if (o.status === 'accepted' && o.outfitId) acts.push(o.backBy ? `<span class="note">${tx('Coming back to you by', 'आपको वापस मिलेगी')} ${new Date(o.backBy).toLocaleDateString(hi() ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' })}</span>` : `<button class="btn rv-btn rv-ghost" data-act="back" data-id="${o.id}">${tx('Ask for it back', 'वापस माँगें')}</button>`);
+  if (['sent', 'called', 'checking'].includes(o.status)) acts.push(`<button class="btn rv-btn rv-ghost" data-act="withdraw" data-id="${o.id}">${tx('Withdraw', 'वापस लें')}</button>`);
   const acc = accepting === o.id ? `
     <div class="rg-accept">
       <label class="radio"><input type="checkbox" id="aTick"> <span>${tx(`I have read and accept the <a href="${TERMS_URL}" target="_blank" rel="noopener">owner terms</a> and this outfit slip.`, `मैंने <a href="${TERMS_URL}" target="_blank" rel="noopener">मालिक की शर्तें</a> और यह आउटफ़िट स्लिप पढ़ ली है और मानता/मानती हूँ।`)}</span></label>
+      <label class="field">${tx('UPI ID for your 30%', 'आपके 30% के लिए UPI ID')}<input id="aUpi" maxlength="60" placeholder="name@bank" autocomplete="off"></label>
       <label class="field" id="aCodeBox" hidden>${tx('6-digit code', '6 अंकों का कोड')}<input id="aCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
       <p class="note" id="aSent"></p><p class="err" id="aErr" role="alert"></p>
       <button class="btn rv-btn rv-gold rg-go" data-act="acceptGo" data-id="${o.id}">${tx('Get code to accept', 'मानने के लिए कोड पाएँ')}</button>
@@ -283,18 +287,25 @@ $('rgList').addEventListener('click', async (e) => {
     if (act === 'withdraw' || act === 'decline') {
       const ask = act === 'withdraw' ? tx('Withdraw this outfit?', 'यह ड्रेस वापस लें?') : tx('Decline this offer?', 'यह ऑफ़र मना करें?');
       if (!window.confirm(ask)) return;
-      await call(act === 'withdraw' ? 'withdrawRentOffer' : 'declineRentOffer', { offerId: id });
+      await call('withdrawRentOffer', { offerId: id });
       await showMine(); return;
+    }
+    if (act === 'back') {
+      const o = offers.find((x) => x.id === id);
+      if (!window.confirm(tx('Ask for this outfit back? We need 15 days\' notice and finish any booking already made.', 'यह ड्रेस वापस माँगें? 15 दिन का नोटिस चाहिए, पहले से हुई बुकिंग पूरी की जाएगी।'))) return;
+      const r = await call('askOutfitBack', { outfitId: o.outfitId }); o.backBy = r && r.backBy; drawMine(); return;
     }
     if (act === 'acceptGo') {
       const err = $('aErr'); err.textContent = '';
       if (!$('aTick').checked) { err.textContent = tx('Tick the box to accept.', 'मानने के लिए टिक लगाएँ।'); return; }
+      const upi = $('aUpi').value.trim();
+      if (!/^[\w.\-]{2,}@[a-zA-Z][\w.\-]*$/.test(upi)) { err.textContent = tx('Enter your UPI ID, like name@bank.', 'अपनी UPI ID डालें, जैसे name@bank।'); return; }
       const phone = myPhone();
       if (!sent) { const via = await sendCode(phone); $('aCodeBox').hidden = false; $('aSent').textContent = sentLine(via, phone); b.textContent = tx('Accept', 'मानें'); $('aCode').focus(); return; }
       const code = digits($('aCode').value, 6);
       if (code.length !== 6) { err.textContent = tx('Enter the 6-digit code.', '6 अंकों का कोड डालें।'); return; }
       try { await verify(code); } catch (x) { err.textContent = codeErr(x); return; }
-      await call('acceptRentOffer', { offerId: id, termsVersion: TERMS_VERSION, tick: true });
+      await call('acceptRentOffer', { offerId: id, termsVersion: TERMS_VERSION, tick: true, upi });
       accepting = null; await showMine();
     }
   } catch (x) { const err = $('aErr'); if (err) err.textContent = serverWords(x); else alert(serverWords(x)); } finally { busy = false; b.disabled = false; }
@@ -315,4 +326,4 @@ function relabel() { chips(); proofShow(); bringDays(); if (!$('rgMine').hidden 
 relabel();
 new MutationObserver(relabel).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 if (location.hash === '#mine') setTab(true);
-window.LaarasRentGive = { read, problem, RULES };
+window.LaarasRentGive = { read, problem, RULES, preview: (list) => { offers = list; setTab(true); $('rgMineLogin').hidden = true; drawMine(); } };
