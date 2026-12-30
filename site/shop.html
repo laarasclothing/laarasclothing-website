@@ -123,7 +123,7 @@ body.hi .shop-head p{letter-spacing:0}
   <p><span data-l="en">Our full catalogue with pictures. Stitching price + style extras = your price. Tick what you want stitched, pick neck, sleeve and back designs, then place your order. Pay on delivery.</span><span data-l="hi">जो सिलवाना है उस पर टिक करें, गला, बाजू और पीछे का डिज़ाइन चुनें, फिर ऑर्डर करें। कटिंग से पहले WhatsApp पर अंतिम कीमत पक्की करेंगे। भुगतान डिलीवरी पर।</span></p>
 </div></div>
 
-<div class="shop-head" style="padding:0 0 22px"><div class="wrap"><a class="btn btn-ghost" style="border-color:#E2C15A;color:#fff;padding:9px 16px;font-size:14px" href="/catalogue/Laaras_Catalogue_A4.pdf" target="_blank" rel="noopener"><span data-l="en">Download catalogue (PDF)</span><span data-l="hi">कैटलॉग डाउनलोड करें (PDF)</span></a></div></div>
+<div class="shop-head" style="padding:0 0 22px"><div class="wrap"><a class="btn btn-ghost" style="border-color:#E2C15A;color:#fff;padding:9px 16px;font-size:14px" href="/catalogue/Laaras_Catalogue_A4.pdf" target="_blank" rel="noopener"><span data-l="en">Download catalogue (PDF)</span><span data-l="hi">कैटलॉग डाउनलोड करें (PDF)</span></a> <a class="btn" style="background:#E2C15A;color:#2d0f22;padding:9px 16px;font-size:14px;margin-left:6px" href="/look/"><span data-l="en">Try the look</span><span data-l="hi">लुक ट्राय करें</span></a></div></div>
 <nav class="tabs" id="tabs"></nav>
 <main class="wrap" id="cats" style="padding-bottom:110px"></main>
 
@@ -395,6 +395,9 @@ function buildSlots(){
 }
 buildSlots();setInterval(buildSlots,5*60*1000);
 document.getElementById('openCart').addEventListener('click',buildSlots);
+// Arriving from /look/ (Try the look): open the cart and carry the chosen sizes into the tailor note.
+if(location.hash==='#cart'){try{const n=localStorage.getItem('laaraLookNote');if(n){const c=document.getElementById('cNote');if(c&&!c.value)c.value=n;localStorage.removeItem('laaraLookNote')}}catch(e){}
+ history.replaceState(null,'',location.pathname);setTimeout(()=>document.getElementById('openCart').click(),50)}
 document.getElementById('measure').addEventListener('change',buildSlots);
 window.addEventListener('laaras:book-ready',()=>{buildSlots();render()});
 window.addEventListener('laaras:city',buildSlots);

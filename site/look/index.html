@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Try the look · Laara's Clothing</title>
+<meta name="theme-color" content="#f4f3f1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111;--soft:#6b6b6b;--line:#e6e4e1;--bg:#f4f3f1;--plum:#4A1942;--gold:#E2C15A;--green:#1E7F4F;
+  --sans:'Inter','Noto Sans Devanagari',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;color:inherit}
+[data-l="hi"]{display:none}body.hi [data-l="hi"]{display:inline}body.hi [data-l="en"]{display:none}
+
+/* ---------- runway: full screen, white studio ---------- */
+.runway{position:relative;height:88svh;min-height:560px;overflow:hidden;
+  background:radial-gradient(120% 70% at 55% 38%,#fff 0%,#f7f6f4 45%,#eceae6 100%)}
+.runway::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(232,230,226,.55) 100%)}
+.bar{position:absolute;z-index:6;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
+.bar img{height:34px;width:auto;display:block;opacity:.92}
+.bar .lang{border:1px solid #cfcbc5;background:rgba(255,255,255,.7);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.title{position:absolute;z-index:5;top:64px;left:18px;right:18px;pointer-events:none}
+.title h1{margin:0;font-weight:600;letter-spacing:-.035em;font-size:clamp(34px,7.6vw,64px);line-height:1}
+.title p{margin:8px 0 0;font-size:13px;color:var(--soft);max-width:340px}
+.title .tag{display:inline-block;margin-top:10px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8a8580;border:1px solid #d9d5cf;border-radius:999px;padding:3px 9px}
+
+.stage{position:absolute;inset:0;z-index:2;touch-action:pan-y}
+.fig{position:absolute;bottom:var(--floor);left:0;height:var(--h);transform-origin:50% 100%;
+  transition:transform .85s cubic-bezier(.2,.7,.15,1),opacity .7s ease,filter .7s ease;will-change:transform}
+.fig img{height:100%;width:auto;display:block;filter:drop-shadow(0 18px 18px rgba(0,0,0,.10));user-select:none;-webkit-user-drag:none}
+.fig::after{content:"";position:absolute;left:12%;right:12%;bottom:-10px;height:22px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.20),rgba(0,0,0,0));z-index:-1}
+.fig .refl{position:absolute;top:100%;left:0;height:30%;width:100%;overflow:hidden;opacity:.16;pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.fig .refl img{transform:scaleY(-1);transform-origin:50% 0;height:333%;filter:blur(1px)}
+.fig.front{z-index:4}
+.pin{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;
+  padding:3px 10px 3px 3px;font-size:11.5px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .3s .55s;border:0}
+.pin i{font-style:normal;width:21px;height:21px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:11px;background:#fff}
+.pin.r{flex-direction:row-reverse;padding:3px 3px 3px 10px}
+.fig.front .pin{opacity:1;pointer-events:auto}
+.pin.added i{background:var(--green);border-color:var(--green);color:#fff}
+
+/* progress line at the bottom of the runway */
+.prog{position:absolute;z-index:6;left:14px;right:14px;bottom:calc(30px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;font-size:11px;color:#8a8580}
+.prog button{border:0;background:none;padding:6px;font-size:18px;line-height:1;color:var(--ink)}
+.prog ol{list-style:none;margin:0;padding:0;display:flex;flex:1;gap:4px;align-items:flex-end}
+.prog li{flex:1;min-width:0;cursor:pointer}
+.prog li b{display:block;height:2px;background:#d6d2cc;border-radius:2px;transition:background .3s}
+.prog li>span{display:block;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.prog li.on{flex:3}
+.prog li.on b{background:var(--ink)}
+.prog li.on>span{color:var(--ink);font-weight:600}
+.prog li:not(.on) .nm{display:none}
+
+/* ---------- the edit: pieces of the front look ---------- */
+.edit{position:relative;z-index:7;background:#fff;border-radius:22px 22px 0 0;margin-top:-22px;padding:18px 0 120px;box-shadow:0 -10px 30px rgba(0,0,0,.06)}
+.edit .hd{display:flex;align-items:baseline;justify-content:space-between;padding:0 18px}
+.edit h2{margin:0;font-size:19px;font-weight:600;letter-spacing:-.02em}
+.edit .count{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8a8580}
+.cards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 18px 6px;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.card{flex:0 0 min(80vw,310px);scroll-snap-align:start;border:1px solid var(--line);border-radius:18px;padding:12px;display:grid;grid-template-columns:78px 1fr;gap:12px;background:#fff;transition:border-color .2s,box-shadow .2s}
+.card.added{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
+.card.flash{animation:fl 1s}
+@keyframes fl{30%{background:#f6f1e3}}
+.card .ph{background:var(--bg);border-radius:12px;height:104px;display:grid;place-items:end center;padding:6px 4px 0;overflow:hidden}
+.card .ph img{max-height:98px;max-width:100%;display:block}
+.card .meta{min-width:0;display:flex;flex-direction:column}
+.card .k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#8a8580;display:flex;align-items:center;gap:6px}
+.card .k i{font-style:normal;width:18px;height:18px;border-radius:50%;border:1.3px solid var(--ink);display:grid;place-items:center;font-size:10px;color:var(--ink);letter-spacing:0}
+.card .n{font-weight:600;font-size:14.5px;margin-top:3px;line-height:1.25}
+.card .p{font-size:13.5px;color:var(--soft);margin-top:2px}
+.card .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
+.sz{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.sz::-webkit-scrollbar{display:none}
+.sz button{flex:none;height:28px;min-width:30px;padding:0 7px;border:1px solid #d9d5cf;border-radius:8px;background:#fff;font-size:11.5px;font-weight:600}
+.sz button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.card.need .sz button{border-color:#d6456a}
+.plus{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--ink);background:#fff;font-size:19px;line-height:1;display:grid;place-items:center}
+.card.added .plus{background:var(--green);border-color:var(--green);color:#fff;font-size:15px}
+.nosz{font-size:11.5px;color:var(--soft);flex:1}
+.complete{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 18px 0;width:calc(100% - 36px);height:54px;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:0 8px 0 22px;font-weight:600;font-size:15px}
+.complete span.amt{background:var(--gold);color:#1b1206;border-radius:999px;padding:9px 16px;font-weight:700}
+.complete.done{background:var(--green)}
+.fine{margin:12px 18px 0;font-size:12px;color:var(--soft);line-height:1.5}
+.sample{margin:14px 18px 0;font-size:11.5px;color:#8a6d0e;background:#fff8e2;border:1px solid #f0e2b0;border-radius:12px;padding:8px 12px}
+
+/* laptop: the edit floats on the right of the runway, like the reel */
+@media(min-width:900px){
+  .runway{height:100vh;min-height:640px}
+  .title{left:48px;top:84px}
+  .bar{padding:18px 48px}
+  .prog{left:48px;right:420px;bottom:28px}
+  .edit{position:absolute;z-index:7;top:110px;right:32px;width:360px;margin:0;border-radius:22px;padding:18px 0 18px;max-height:calc(100vh - 150px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.10)}
+  .cards{flex-direction:column;overflow:visible;padding:14px 16px 4px}
+  .card{flex:none}
+  .complete{margin:10px 16px 0;width:calc(100% - 32px)}
+  .wrapAll{position:relative}
+}
+
+/* bag */
+.bag{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;background:rgba(17,17,17,.94);color:#fff;border-radius:999px;padding:8px 8px 8px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;transform:translateY(160%);transition:transform .3s;box-shadow:0 12px 30px rgba(0,0,0,.25);max-width:520px;margin:0 auto}
+.bag.show{transform:none}
+.bag .go{height:40px;padding:0 18px;border-radius:999px;border:0;background:#fff;color:var(--ink);font-weight:700;font-size:14px}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-300%);visibility:hidden;background:#fff;color:var(--ink);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.15);transition:transform .3s;z-index:40;white-space:nowrap}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+</style>
+</head>
+<body>
+<div class="wrapAll">
+<section class="runway" id="runway" aria-label="Try the look">
+  <div class="bar">
+    <a href="/" aria-label="Laara's Clothing home"><img src="/img/logo.png" alt="Laara's Clothing by aRu" width="600" height="244"></a>
+    <button class="lang" id="langBtn" type="button">हिंदी</button>
+  </div>
+  <div class="title">
+    <h1><span data-l="en">Try the Look.</span><span data-l="hi">लुक आज़माएं।</span></h1>
+    <p><span data-l="en">Nine looks, stitched to your size. Swipe to change the look. Tap a pin to see the piece.</span><span data-l="hi">नौ लुक, आपके नाप में सिले हुए। लुक बदलने के लिए स्वाइप करें। पीस देखने के लिए पिन दबाएं।</span></p>
+  </div>
+  <div class="stage" id="stage"></div>
+  <nav class="prog" aria-label="Looks">
+    <button type="button" id="prev" aria-label="Previous look">←</button>
+    <ol id="prog"></ol>
+    <button type="button" id="next" aria-label="Next look">→</button>
+  </nav>
+</section>
+
+<section class="edit" id="edit" aria-live="polite"></section>
+</div>
+
+<div class="bag" id="bag"><span id="bagTxt"></span><button class="go" id="bagGo" type="button"><span data-l="en">Book stitching</span><span data-l="hi">सिलाई बुक करें</span></button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Catalogue v4 stitching prices (same as /shop.html). Cut-out pictures in /look/img/ (made from /img/styles/).
+const P = {
+  kurti: { 'Anarkali kurti':369, 'Short kurti / top':149, 'Straight kurti':199, 'A-line kurti':219, 'Long straight kurti':229 },
+  bottom:{ 'Churidar':179, 'Sharara':299, 'Palazzo':169, 'Patiala salwar':219, 'Gharara':339, 'Straight pant':199, 'Salwar':169, 'Dhoti pant':229, 'Cigarette pant':199 },
+  dupatta:{ 'Dupatta edging':49 }
+};
+const HI = { 'Anarkali kurti':'अनारकली कुर्ती','Short kurti / top':'छोटी कुर्ती / टॉप','Straight kurti':'सीधी कुर्ती','A-line kurti':'ए-लाइन कुर्ती','Long straight kurti':'लंबी सीधी कुर्ती',
+  'Churidar':'चूड़ीदार','Sharara':'शरारा','Palazzo':'प्लाज़ो','Patiala salwar':'पटियाला सलवार','Gharara':'गरारा','Straight pant':'सीधी पैंट','Salwar':'सलवार','Dhoti pant':'धोती पैंट','Cigarette pant':'सिगरेट पैंट','Dupatta edging':'दुपट्टा किनारी',
+  'Anarkali':'अनारकली','Patiala':'पटियाला','A-line':'ए-लाइन','Straight':'सीधा','Dhoti':'धोती','Cigarette':'सिगरेट' };
+// [look name, short name, picture, kurti, bottom, dupatta?, pin spots {kurti,bottom,dupatta} as [x%, y%] of the figure]
+const LOOKS = [
+  ['Anarkali suit','Anarkali','suit-anarkali-suit','Anarkali kurti','Churidar',true,{kurti:[34,30],bottom:[40,80],dupatta:[78,44]}],
+  ['Sharara suit','Sharara','suit-sharara-suit','Short kurti / top','Sharara',true,{kurti:[38,28],bottom:[40,68],dupatta:[80,44]}],
+  ['Palazzo suit','Palazzo','suit-palazzo-suit','Straight kurti','Palazzo',false,{kurti:[50,32],bottom:[50,82]}],
+  ['Patiala suit','Patiala','suit-patiala-suit','Straight kurti','Patiala salwar',true,{kurti:[60,26],bottom:[60,72],dupatta:[20,40]}],
+  ['Gharara suit','Gharara','suit-gharara-suit','Short kurti / top','Gharara',true,{kurti:[46,30],bottom:[46,74],dupatta:[84,40]}],
+  ['A-line suit with pant','A-line','suit-a-line-suit-with-pant','A-line kurti','Straight pant',false,{kurti:[50,32],bottom:[50,88]}],
+  ['Straight suit with salwar','Straight','suit-straight-suit-with-salwar','Straight kurti','Salwar',true,{kurti:[30,30],bottom:[34,80],dupatta:[62,34]}],
+  ['Dhoti suit','Dhoti','suit-dhoti-suit','Short kurti / top','Dhoti pant',false,{kurti:[50,24],bottom:[50,66]}],
+  ['Cigarette-pant suit','Cigarette','suit-cigarette-pant-suit','Long straight kurti','Cigarette pant',false,{kurti:[50,28],bottom:[50,80]}],
+];
+const SIZES = ['XS','S','M','L','XL','XXL'];
+const slug = s => s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const rs = n => '₹' + Number(n).toLocaleString('en-IN');
+const hi = () => document.body.classList.contains('hi');
+const t2 = (en, h) => `<span data-l="en">${en}</span><span data-l="hi">${h}</span>`;
+const nm = n => t2(n, HI[n] || n);
+const piecesOf = L => [
+  { kind:'kurti',  en:'Kurti',   hk:'कुर्ती', name:L[3], img:`/look/img/kurti-${slug(L[3])}.webp` },
+  { kind:'bottom', en:'Bottom',  hk:'बॉटम',   name:L[4], img:`/look/img/bottom-${slug(L[4])}.webp` },
+  ...(L[5] ? [{ kind:'dupatta', en:'Dupatta', hk:'दुपट्टा', name:'Dupatta edging', img:'/look/img/alter-dupatta-edging.webp', noSize:true }] : [])
+].map((p,j) => ({ ...p, n:j+1, price:P[p.kind][p.name] }));
+
+const bag = new Map(), pick = {};
+let cur = 0;
+const stage = document.getElementById('stage'), edit = document.getElementById('edit'), prog = document.getElementById('prog');
+
+stage.innerHTML = LOOKS.map((L,i) => `<div class="fig" data-i="${i}"><img src="/look/img/${L[2]}.webp" alt="${L[0]}" draggable="false">
+  <div class="refl" aria-hidden="true"><img src="/look/img/${L[2]}.webp" alt=""></div>
+  ${piecesOf(L).map(p => { const [x,y] = L[6][p.kind]; return `<button type="button" class="pin${x>60?' r':''}" data-pin="${p.kind}" style="left:${x}%;top:${y}%"><i>${p.n}</i>${nm(p.name)}</button>`; }).join('')}</div>`).join('');
+prog.innerHTML = LOOKS.map((L,i) => `<li data-go="${i}"><b></b><span>${String(i+1).padStart(2,'0')} <span class="nm">${nm(L[1])}</span></span></li>`).join('');
+const figs = [...stage.children];
+
+// Line-up: the front look stands large on the right; the next looks queue behind it to the left, smaller and softer.
+function layout(){
+  const W = stage.clientWidth, H = stage.clientHeight, wide = W >= 900;
+  const floor = wide ? H*0.13 : H*0.15;
+  const h = wide ? Math.min(H*0.66, 620) : Math.min(H*0.58, W*1.4);
+  stage.style.setProperty('--floor', floor+'px');
+  figs.forEach((f,i) => {
+    const d = (i - cur + LOOKS.length) % LOOKS.length;        // 0 = front, 1.. = waiting in the queue
+    const gone = d === LOOKS.length-1;                        // the look that just walked off
+    const img = f.firstElementChild, ratio = (img.naturalWidth || 220) / (img.naturalHeight || 560);
+    f.style.setProperty('--h', h+'px');
+    const fw = h * ratio;
+    let x, s, o = 1, blur = 0, z = 10 - d;
+    const frontX = wide ? W*0.47 : W*0.67;
+    const steps = wide ? [0,.15,.26,.345,.41,.46] : [0,.31,.51,.65,.76,.85];
+    if (d === 0)       { x = frontX; s = 1; }
+    else if (gone)     { x = frontX + W*0.4; s = 1.15; o = 0; blur = 8; z = 11; }
+    else if (d <= 5)   { x = frontX - steps[d]*W; s = [0,.64,.49,.39,.32,.27][d]; o = d>=4 ? .5 : 1; blur = d>=3 ? 1 : 0; }
+    else               { x = frontX - .9*W; s = .25; o = 0; }
+    f.style.transform = `translateX(${x - fw/2}px) scale(${s})`;
+    f.style.opacity = o; f.style.filter = blur ? `blur(${blur}px)` : ''; f.style.zIndex = z;
+    f.classList.toggle('front', d === 0);
+  });
+  [...prog.children].forEach((li,i) => li.classList.toggle('on', i === cur));
+}
+function go(i){ cur = (i + LOOKS.length) % LOOKS.length; layout(); paint(); }
+document.getElementById('prev').onclick = () => go(cur-1);
+document.getElementById('next').onclick = () => go(cur+1);
+prog.addEventListener('click', e => { const li = e.target.closest('[data-go]'); if (li) go(+li.dataset.go); });
+document.addEventListener('keydown', e => { if (e.key==='ArrowLeft') go(cur-1); if (e.key==='ArrowRight') go(cur+1); });
+// swipe: left = next look, right = previous; tapping a look in the queue brings it to the front
+let sx = null, sy = 0;
+stage.addEventListener('pointerdown', e => { if (e.target.closest('.pin')) return; sx = e.clientX; sy = e.clientY; });
+stage.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(cur + (dx < 0 ? 1 : -1));
+  else { const f = e.target.closest('.fig'); if (f && !f.classList.contains('front')) go(+f.dataset.i); } });
+stage.addEventListener('pointercancel', () => sx = null);
+figs.forEach(f => f.firstElementChild.addEventListener('load', layout));
+addEventListener('resize', layout);
+stage.addEventListener('click', e => { const p = e.target.closest('.pin'); if (!p) return; showCard(LOOKS[cur][0]+'|'+p.dataset.pin); });
+
+function showCard(k){
+  const c = edit.querySelector(`[data-k="${CSS.escape(k)}"]`); if (!c) return;
+  if (innerWidth < 900) edit.scrollIntoView({ behavior:'smooth', block:'start' });
+  const cs = c.parentElement; if (cs.scrollWidth > cs.clientWidth) cs.scrollTo({ left: c.offsetLeft - 18, behavior:'smooth' }); else c.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+}
+function card(L,p){
+  const k = L[0]+'|'+p.kind, inBag = bag.has(k), sz = inBag ? bag.get(k).size : pick[k];
+  return `<article class="card${inBag?' added':''}" data-k="${k}">
+    <div class="ph"><img src="${p.img}" alt=""></div>
+    <div class="meta">
+      <div class="k"><i>${p.n}</i>${t2(p.en,p.hk)}</div>
+      <div class="n">${nm(p.name)}</div>
+      <div class="p">${rs(p.price)} ${t2('stitching','सिलाई')}</div>
+      <div class="row">
+        ${p.noSize ? `<span class="nosz">${t2('On your own dupatta','आपके दुपट्टे पर')}</span>`
+          : `<div class="sz" role="group" aria-label="Size">${SIZES.map(s => `<button type="button" data-size="${s}" class="${sz===s?'on':''}">${s}</button>`).join('')}<button type="button" data-size="Measure" class="${sz==='Measure'?'on':''}">${t2('Measure me','नाप लें')}</button></div>`}
+        <button type="button" class="plus" data-add="${k}" aria-label="Add">${inBag?'✓':'+'}</button>
+      </div>
+    </div></article>`;
+}
+function paint(){
+  const L = LOOKS[cur], ps = piecesOf(L), total = ps.reduce((a,p) => a+p.price, 0), allIn = ps.every(p => bag.has(L[0]+'|'+p.kind));
+  edit.innerHTML = `<div class="hd"><h2>${t2('The '+L[1]+' Edit', (HI[L[1]]||L[1])+' एडिट')}</h2><span class="count">${ps.length} ${t2('pieces','पीस')}</span></div>
+    <div class="cards">${ps.map(p => card(L,p)).join('')}</div>
+    <button type="button" class="complete${allIn?' done':''}" id="complete">${allIn ? t2('Full look added ✓','पूरा लुक जोड़ा ✓') : t2('Complete the look','पूरा लुक लें')}<span class="amt">${rs(total)}</span></button>
+    <p class="fine">${t2('Prices are stitching charges from our catalogue. Neck, sleeve and back designs, lining and fabric are chosen when you book. Not sure of your size? Pick "Measure me" and our FitXprt measures you at home. Free trial at your door on every order.','कीमतें हमारे कैटलॉग से सिलाई की हैं। गला, बाजू, पीछे का डिज़ाइन, लाइनिंग और कपड़ा बुकिंग के समय चुनें। साइज़ पता नहीं? "नाप लें" चुनें, हमारा FitXprt घर पर नाप लेगा। हर ऑर्डर पर घर पर मुफ़्त ट्रायल।')}</p>`;
+  figs[cur].querySelectorAll('.pin').forEach(b => b.classList.toggle('added', bag.has(L[0]+'|'+b.dataset.pin)));
+}
+edit.addEventListener('click', e => {
+  const L = LOOKS[cur], ps = piecesOf(L);
+  const sb = e.target.closest('[data-size]');
+  if (sb) { const k = sb.closest('.card').dataset.k, s = sb.dataset.size; pick[k] = s;
+    ps.forEach(p => { const kk = L[0]+'|'+p.kind; if (!p.noSize && !pick[kk] && !bag.has(kk)) pick[kk] = s; });
+    if (bag.has(k)) bag.get(k).size = s; paint(); updateBag(); return; }
+  const ab = e.target.closest('[data-add]');
+  if (ab) { const k = ab.dataset.add, p = ps.find(x => L[0]+'|'+x.kind === k);
+    if (bag.has(k)) { bag.delete(k); paint(); updateBag(); toast(hi()?'हटाया':'Removed'); return; }
+    if (!p.noSize && !pick[k]) { ab.closest('.card').classList.add('need'); toast(hi()?'पहले साइज़ चुनें':'Pick a size first'); return; }
+    bag.set(k, { name:p.name, price:p.price, size:p.noSize?'':pick[k] }); paint(); updateBag(); toast(hi()?(HI[p.name]||p.name)+' जोड़ा':p.name+' added'); return; }
+  if (e.target.closest('#complete')) {
+    const miss = ps.filter(p => !p.noSize && !pick[L[0]+'|'+p.kind] && !bag.has(L[0]+'|'+p.kind));
+    if (miss.length) { miss.forEach(p => edit.querySelector(`[data-k="${CSS.escape(L[0]+'|'+p.kind)}"]`).classList.add('need'));
+      showCard(L[0]+'|'+miss[0].kind); toast(hi()?'पहले साइज़ चुनें':'Pick your size first'); return; }
+    ps.forEach(p => { const k = L[0]+'|'+p.kind; if (!bag.has(k)) bag.set(k, { name:p.name, price:p.price, size:p.noSize?'':pick[k] }); });
+    paint(); updateBag(); toast(hi()?'पूरा लुक जोड़ा':'Full look added');
+  }
+});
+function updateBag(){
+  const n = bag.size, t = [...bag.values()].reduce((a,x) => a+x.price, 0);
+  document.getElementById('bag').classList.toggle('show', n>0);
+  document.getElementById('bagTxt').innerHTML = `<b>${n}</b> ${t2(n===1?'piece':'pieces','पीस')} · <b>${rs(t)}</b>`;
+}
+// Book stitching: put the pieces in the shop cart (same keys as shop.html) and open it there.
+const CART_KEY = {'Straight kurti':'kurti:0','A-line kurti':'kurti:1','Anarkali kurti':'kurti:2','Short kurti / top':'kurti:14','Long straight kurti':'kurti:15',
+  'Salwar':'bottoms:0','Palazzo':'bottoms:1','Churidar':'bottoms:2','Straight pant':'bottoms:3','Cigarette pant':'bottoms:4','Patiala salwar':'bottoms:6','Dhoti pant':'bottoms:7','Sharara':'bottoms:8','Gharara':'bottoms:9',
+  'Dupatta edging':'alter:3'};
+document.getElementById('bagGo').onclick = () => {
+  let cart = {}; try { cart = JSON.parse(localStorage.getItem('laaraCart4') || '{}') || {}; } catch (e) {}
+  const sizes = [];
+  bag.forEach(x => { const k = CART_KEY[x.name]; if (!k) return;
+    if (cart[k]) cart[k].q = (cart[k].q || 1) + 1; else cart[k] = { q:1, n:0, s:3, b:0, l:0 };
+    if (x.size) sizes.push(x.name + ': ' + (x.size === 'Measure' ? 'measure me' : x.size)); });
+  try { localStorage.setItem('laaraCart4', JSON.stringify(cart)); if (sizes.length) localStorage.setItem('laaraLookNote', 'Try the look sizes: ' + sizes.join(', ')); } catch (e) {}
+  location.href = '/shop.html#cart';
+};
+let tt; function toast(m){ const el = document.getElementById('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 1700); }
+const lb = document.getElementById('langBtn');
+lb.onclick = () => { document.body.classList.toggle('hi'); lb.textContent = hi() ? 'English' : 'हिंदी'; try { localStorage.setItem('lang', hi()?'hi':'en'); } catch(e){} };
+try { if (localStorage.getItem('lang')==='hi') { document.body.classList.add('hi'); lb.textContent = 'English'; } } catch(e){}
+layout(); paint();
+</script>
+</body>
+</html>
