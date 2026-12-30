@@ -81,12 +81,16 @@ const p2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
  * (designFeeGstPct, 18%) on that commission; the designer gets the rest. ₹1,000 → commission ₹175, GST ₹31.50,
  * designer ₹793.50. laaras = commission + GST (what is held back from the designer).
  */
-export function designFeeSplit(fee, city) {
+export function designFeeSplit(fee, city, onlineShare = 1) {
   const f = p2(Number(fee) || 0);
   const commission = p2(f * (city?.designFeeCommissionPct ?? 0) / 100);
   const gst = p2(commission * (city?.designFeeGstPct ?? 18) / 100);
+  // Lalit 30 Dec 2026: the designer bears the payment gateway charge (+ GST on it) on the part of the fee paid online.
+  const share = Math.min(1, Math.max(0, Number(onlineShare) || 0));
+  const gateway = p2(f * share * (city?.designFeeGatewayPct ?? 0) / 100);
+  const gatewayGst = p2(gateway * (city?.designFeeGatewayGstPct ?? 18) / 100);
   const laaras = p2(commission + gst);
-  return { fee: f, commission, gst, laaras, designer: p2(Math.max(0, f - laaras)) };
+  return { fee: f, commission, gst, gateway, gatewayGst, laaras, designer: p2(Math.max(0, f - laaras - gateway - gatewayGst)) };
 }
 
 /** Designer's payments screen (11 Dec 2026): money due and paid, and one row per month for the statement. */
@@ -101,7 +105,7 @@ export function designerSummary(fees = []) {
   }
   const months = Object.keys(byMonth).sort().reverse().map((month) => {
     const l = byMonth[month];
-    return { month, orders: l.length, fee: sum(l, 'fee'), commission: sum(l, 'commission'), gst: sum(l, 'gst'), amount: sum(l, 'amount'), paid: sum(l.filter((f) => f.state === 'paid'), 'amount') };
+    return { month, orders: l.length, fee: sum(l, 'fee'), commission: sum(l, 'commission'), gst: sum(l, 'gst'), gateway: p2(sum(l, 'gateway') + sum(l, 'gatewayGst')), amount: sum(l, 'amount'), paid: sum(l.filter((f) => f.state === 'paid'), 'amount') };
   });
   return { due: sum(due, 'amount'), paid: sum(paid, 'amount'), orders: fees.length, months };
 }
