@@ -403,7 +403,9 @@ function designerPage() {
   // Lalit 25 Dec 2026 (app PR 163): designers join from all of India, so show where customers can order their designs today.
   const liveCities = Object.values(CITIES).filter((c) => c.status === 'live').map(cityName).join(', ');
   return `<h1>${esc(t('pdesigner.title'))}</h1>`
-    + card(label(t('pdesigner.citiesTitle').toUpperCase()) + p(liveCities || '…', 'jstrong') + small(t('pdesigner.citiesSub')), 'hl')
+    + card(label(t('pdesigner.citiesTitle').toUpperCase()) + p(liveCities || '…', 'jstrong') + small(t('pdesigner.citiesSub'))
+      // Lalit 30 Dec 2026: doorstep stitching with trials is Bhiwani city only for now; 0% commission but the payment charge + its GST come off the design fee.
+      + small(lang() === 'hi' ? 'कमीशन 0% है; डिज़ाइन फ़ीस में से सिर्फ़ ऑनलाइन पेमेंट चार्ज (2% + उस पर GST) कटता है।' : 'There is 0% commission; only the online payment charge (2% + GST on it) is deducted from your design fee.'), 'hl')
     + businessType(problems)
     + card(field(b.constitution && b.constitution !== 'individual' ? personNameLabel(b) : t('pdesigner.fullName'), 'name', { rerender: true, autocomplete: 'name', hint: b.constitution && b.constitution !== 'individual' ? t('pbiz.personHint') : undefined })
       + field(t('pdesigner.username'), 'username', { prefix: '@', tf: 'username', autocap: false, maxlength: 20, rerender: true, hint: u ? (u.ok ? t('pdesigner.usernameFree') : t(`pproblem.${u.problem}`)) : t('pdesigner.usernameHint') })
