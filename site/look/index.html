@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Try the look · Laara's Clothing (sample)</title>
-<meta name="robots" content="noindex,nofollow">
+<title>Try the look · Laara's Clothing</title>
 <meta name="theme-color" content="#f4f3f1">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -123,7 +122,6 @@ button{font:inherit;cursor:pointer;color:inherit}
   <div class="title">
     <h1><span data-l="en">Try the Look.</span><span data-l="hi">लुक आज़माएं।</span></h1>
     <p><span data-l="en">Nine looks, stitched to your size. Swipe to change the look. Tap a pin to see the piece.</span><span data-l="hi">नौ लुक, आपके नाप में सिले हुए। लुक बदलने के लिए स्वाइप करें। पीस देखने के लिए पिन दबाएं।</span></p>
-    <span class="tag"><span data-l="en">Sample · not live</span><span data-l="hi">सैंपल · लाइव नहीं</span></span>
   </div>
   <div class="stage" id="stage"></div>
   <nav class="prog" aria-label="Looks">
@@ -250,8 +248,7 @@ function paint(){
   edit.innerHTML = `<div class="hd"><h2>${t2('The '+L[1]+' Edit', (HI[L[1]]||L[1])+' एडिट')}</h2><span class="count">${ps.length} ${t2('pieces','पीस')}</span></div>
     <div class="cards">${ps.map(p => card(L,p)).join('')}</div>
     <button type="button" class="complete${allIn?' done':''}" id="complete">${allIn ? t2('Full look added ✓','पूरा लुक जोड़ा ✓') : t2('Complete the look','पूरा लुक लें')}<span class="amt">${rs(total)}</span></button>
-    <p class="fine">${t2('Prices are stitching charges from our catalogue. Neck, sleeve and back designs, lining and fabric are chosen when you book. Not sure of your size? Pick "Measure me" and our FitXprt measures you at home. Free trial at your door on every order.','कीमतें हमारे कैटलॉग से सिलाई की हैं। गला, बाजू, पीछे का डिज़ाइन, लाइनिंग और कपड़ा बुकिंग के समय चुनें। साइज़ पता नहीं? "नाप लें" चुनें, हमारा FitXprt घर पर नाप लेगा। हर ऑर्डर पर घर पर मुफ़्त ट्रायल।')}</p>
-    <p class="sample">${t2('Sample page for review. Not linked from the live site; booking is not connected yet.','रिव्यू के लिए सैंपल पेज। लाइव साइट से जुड़ा नहीं; बुकिंग अभी नहीं जुड़ी।')}</p>`;
+    <p class="fine">${t2('Prices are stitching charges from our catalogue. Neck, sleeve and back designs, lining and fabric are chosen when you book. Not sure of your size? Pick "Measure me" and our FitXprt measures you at home. Free trial at your door on every order.','कीमतें हमारे कैटलॉग से सिलाई की हैं। गला, बाजू, पीछे का डिज़ाइन, लाइनिंग और कपड़ा बुकिंग के समय चुनें। साइज़ पता नहीं? "नाप लें" चुनें, हमारा FitXprt घर पर नाप लेगा। हर ऑर्डर पर घर पर मुफ़्त ट्रायल।')}</p>`;
   figs[cur].querySelectorAll('.pin').forEach(b => b.classList.toggle('added', bag.has(L[0]+'|'+b.dataset.pin)));
 }
 edit.addEventListener('click', e => {
@@ -278,7 +275,19 @@ function updateBag(){
   document.getElementById('bag').classList.toggle('show', n>0);
   document.getElementById('bagTxt').innerHTML = `<b>${n}</b> ${t2(n===1?'piece':'pieces','पीस')} · <b>${rs(t)}</b>`;
 }
-document.getElementById('bagGo').onclick = () => toast(hi() ? 'सैंपल पेज: बुकिंग अभी नहीं जुड़ी' : 'Sample page: booking is not connected yet');
+// Book stitching: put the pieces in the shop cart (same keys as shop.html) and open it there.
+const CART_KEY = {'Straight kurti':'kurti:0','A-line kurti':'kurti:1','Anarkali kurti':'kurti:2','Short kurti / top':'kurti:14','Long straight kurti':'kurti:15',
+  'Salwar':'bottoms:0','Palazzo':'bottoms:1','Churidar':'bottoms:2','Straight pant':'bottoms:3','Cigarette pant':'bottoms:4','Patiala salwar':'bottoms:6','Dhoti pant':'bottoms:7','Sharara':'bottoms:8','Gharara':'bottoms:9',
+  'Dupatta edging':'alter:3'};
+document.getElementById('bagGo').onclick = () => {
+  let cart = {}; try { cart = JSON.parse(localStorage.getItem('laaraCart4') || '{}') || {}; } catch (e) {}
+  const sizes = [];
+  bag.forEach(x => { const k = CART_KEY[x.name]; if (!k) return;
+    if (cart[k]) cart[k].q = (cart[k].q || 1) + 1; else cart[k] = { q:1, n:0, s:3, b:0, l:0 };
+    if (x.size) sizes.push(x.name + ': ' + (x.size === 'Measure' ? 'measure me' : x.size)); });
+  try { localStorage.setItem('laaraCart4', JSON.stringify(cart)); if (sizes.length) localStorage.setItem('laaraLookNote', 'Try the look sizes: ' + sizes.join(', ')); } catch (e) {}
+  location.href = '/shop.html#cart';
+};
 let tt; function toast(m){ const el = document.getElementById('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 1700); }
 const lb = document.getElementById('langBtn');
 lb.onclick = () => { document.body.classList.toggle('hi'); lb.textContent = hi() ? 'English' : 'हिंदी'; try { localStorage.setItem('lang', hi()?'hi':'en'); } catch(e){} };
