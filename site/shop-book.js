@@ -9,6 +9,7 @@ import {
 import { firebaseConfig, REGION } from '/studio/config.js';
 import { findStyle, addOnsFor, priceSelection, studioPrice } from '/partners/lib/catalogue.js';
 import { studioOption } from '/partners/lib/booking.js';
+import { pickupFeeFor } from '/partners/lib/pricing.js';
 import { visitHours, slotInHours } from '/partners/lib/safety.js';
 import { pinInfo, addressProblem, locate, words } from '/addr-check.js';
 
@@ -203,9 +204,10 @@ function wireAddress() {
       const c = cityAny();
       const bad = addressProblem(c, { geo }) === 'geoOutside';
       locShow(bad ? words('geoOutside', c) : words('locOk'), bad);
+      if (typeof window.render === 'function') window.render();
     } catch (e) { geo = null; locShow(words('locNo'), true); }
   });
-  $('locRm').addEventListener('click', () => { geo = null; locShow(''); });
+  $('locRm').addEventListener('click', () => { geo = null; locShow(''); if (typeof window.render === 'function') window.render(); });
   window.addEventListener('laaras:city', () => { pinShow(); if (geo) $('locBtn').click(); });
   locShow('');
   pinShow();
@@ -218,5 +220,5 @@ function addrCheck(pincode) {
   return p ? words(p, c, { pin: pincode }) : '';
 }
 
-window.LaarasBook = { signedInAs, sendCode, verify, check, book, visitOk, estimate, addrCheck, geo: () => geo, city: cityNow, ready: () => !!cityNow() };
+window.LaarasBook = { pickupFee: () => { const c = cityNow(); return pickupFeeFor(c && c.fees ? c : (window.LAARAS_CITY || { fees: {} }), geo); }, signedInAs, sendCode, verify, check, book, visitOk, estimate, addrCheck, geo: () => geo, city: cityNow, ready: () => !!cityNow() };
 window.dispatchEvent(new Event('laaras:book-ready'));

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Styles &amp; Prices — Laara's Studio, Bhiwani</title>
-<meta name="description" content="Choose your stitching styles and place your order with Laara's Studio, Bhiwani. Free trial at your door, pickup + delivery ₹59, pay only when it fits.">
+<meta name="description" content="Choose your stitching styles and place your order with Laara's Studio, Bhiwani. Free trial at your door, pickup + delivery from ₹59, pay only when it fits.">
 <meta name="theme-color" content="#5B2245">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -154,7 +154,7 @@ body.hi .shop-head p{letter-spacing:0}
 
   <div class="box2">
     <h3><span data-l="en">Delivery</span><span data-l="hi">डिलीवरी</span></h3>
-    <p class="note" style="margin:0 0 8px"><span data-l="en">Pickup + delivery <span data-cv="fees.pickupDelivery" data-cv-fmt="rs">₹59</span> on every order.</span><span data-l="hi">हर ऑर्डर पर पिकअप + डिलीवरी <span data-cv="fees.pickupDelivery" data-cv-fmt="rs">₹59</span>।</span></p>
+    <p class="note" style="margin:0 0 8px"><span data-l="en">Pickup + delivery <span data-cv="fees.pickupDelivery" data-cv-fmt="rs">₹59</span> on every order (<span data-cv="fees.pickupDeliveryFar" data-cv-fmt="rs">₹89</span> beyond <span data-cv="fees.farKm">5</span> km from the Studio).</span><span data-l="hi">हर ऑर्डर पर पिकअप + डिलीवरी <span data-cv="fees.pickupDelivery" data-cv-fmt="rs">₹59</span> (स्टूडियो से <span data-cv="fees.farKm">5</span> किमी से दूर <span data-cv="fees.pickupDeliveryFar" data-cv-fmt="rs">₹89</span>)।</span></p>
     <label class="radio"><input type="radio" name="dl" value="trial" checked> <span><span data-l="en">Free trial at your door (kacchi stitch)</span><span data-l="hi">घर पर मुफ़्त ट्रायल (कच्ची सिलाई)</span> — ₹0</span></label>
     <label class="radio"><input type="radio" name="dl" value="plain"> <span><span data-l="en">Skip the trial (a later trial costs <span data-cv="fees.repeatTrial" data-cv-fmt="rs">₹49</span>)</span><span data-l="hi">ट्रायल नहीं चाहिए (बाद में ट्रायल <span data-cv="fees.repeatTrial" data-cv-fmt="rs">₹49</span>)</span></span></label>
     <label class="radio"><input type="checkbox" id="measure"> <span><span data-l="en">Measurement visit at home (FitXprt) — free</span><span data-l="hi">घर पर नाप लेने आएँ (FitXprt) — मुफ़्त</span><small class="incl" style="display:block"><span data-l="en">Not ticked: hand a well-fitting garment to the rider at pickup and we copy its size.</span><span data-l="hi">टिक नहीं किया: पिकअप पर सही नाप का एक कपड़ा राइडर को दें, हम उसी नाप से सिलेंगे।</span></small></span></label>
@@ -329,7 +329,7 @@ function totals(){
   // one order per garment, each with its own pickup + delivery fee and express charge, exactly as the app bills (25 Dec 2026)
   const E=window.LaarasBook&&lines.length?window.LaarasBook.estimate(lines.map(([k])=>lineFor(k)),express):null;
   const orders=E?Math.max(1,E.count):1;if(E&&express)exp=E.express;
-  const pickup=(F.pickupDelivery??59)*orders, dlv=0, meas=0; // flat ₹59 pickup + delivery (26 Nov); trial free; FitXprt visit free (8 Dec 2026)
+  const pf=window.LaarasBook&&window.LaarasBook.pickupFee?window.LaarasBook.pickupFee():null;const pickup=(pf??F.pickupDelivery??59)*orders, dlv=0, meas=0; // flat ₹59 pickup + delivery (26 Nov); trial free; FitXprt visit free (8 Dec 2026)
   const grand=sub+exp+meas+pickup+dlv; // no offers for now (removed 3 Dec 2026)
   return {sub,items,quote,lines,trial,measure,express,exp,pickup,orders,dlv,meas,grand:Math.max(0,grand)};
 }

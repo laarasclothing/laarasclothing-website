@@ -16,7 +16,9 @@ import {
   sectionItems, occasionOf, OCCASIONS, SECTION_GROUPS, groupOfSection, ADD_ONS,
 } from '../partners/lib/catalogue.js';
 import { studioOption, lateForNeedBy } from '../partners/lib/booking.js';
-import { customerTotal } from '../partners/lib/pricing.js';
+import { customerTotal, orderMoneySnapshot } from '../partners/lib/pricing.js';
+// Pickup + delivery depends on distance from the Studio (Lalit 30 Dec 2026): use the pinned location when there is one.
+const feesAt = (c) => orderMoneySnapshot(c, (S.draft && S.draft.geoExact && S.draft.geo) || null).fees;
 import { amountDue, paidSoFar, paidOnlineTotal, addressProblems, advanceFor, chatOpen, customQuoteProblems, canPayNow, payNowAmount, advanceUnpaid, canChangeBeforePickup, ISSUE_KINDS } from '../partners/lib/customer.js';
 import { listedDesigns, designFromPrice, canStitchDesign } from '../partners/lib/collections.js';
 import { designQuotes, designFromQuote, FINAL_REPLY_HOURS } from '../partners/lib/designQuotes.js';
@@ -173,7 +175,7 @@ function designPage() {
   const isAlteration = style.group === 'alteration';
   const design = sel.designId ? S.draft.design : null; // designer collection (app 11 Dec 2026)
   const designFee = design ? design.fee * ((bill && bill.qty) || 1) : 0;
-  const full = bill ? customerTotal({ orderValue: bill.total, fees: c.fees, designFee }) : null;
+  const full = bill ? customerTotal({ orderValue: bill.total, fees: feesAt(c), designFee }) : null;
   const pickers = designPickers(style).map((pk) => `${label(t(`stitch.${pk.kind}`))}<div class="drow">${pk.options.map((d) => {
     const on = (sel.designs || {})[pk.kind] === d.id;
     const pid = designPicId(style, d.id);
@@ -198,7 +200,7 @@ function designPage() {
 const SORTS = { best: null, price: (a, b) => a.price - b.price, fast: (a, b) => new Date(a.readyDate) - new Date(b.readyDate), near: (a, b) => (a.km || 0) - (b.km || 0) };
 function tailorCard(o, top, c) {
   const dz = S.draft.sel && S.draft.sel.designId ? S.draft.design : null;
-  const full = customerTotal({ orderValue: o.price, fees: c.fees, designFee: dz ? dz.fee || 0 : 0 }).total; // each tailor's full price for this design (app 19 Dec 2026)
+  const full = customerTotal({ orderValue: o.price, fees: feesAt(c), designFee: dz ? dz.fee || 0 : 0 }).total; // each tailor's full price for this design (app 19 Dec 2026)
   const late = lateForNeedBy(o.readyDate, S.draft.needBy);
   const tags = o.isStudio ? [t('tl.tagAlways'), t('tl.tagCatalogue')]
     : [o.rating ? `★ ${o.rating}` : null, t('tl.orders', { n: o.orders || 0 }), t(`type.${o.tailorType}`, { defaultValue: '' }), o.km != null ? `${o.km} km` : null].filter(Boolean);
@@ -292,7 +294,7 @@ function bookPage() {
   const isAlteration = style.group === 'alteration';
   const design = S.draft.sel.designId ? S.draft.design : null;
   const designFee = design ? design.fee * (S.draft.sel.qty || 1) : 0;
-  const bill = customerTotal({ orderValue: opt.price, fees: c.fees, designFee });
+  const bill = customerTotal({ orderValue: opt.price, fees: feesAt(c), designFee });
   const adv = design ? advanceFor(bill.total, c.advancePct, c.advanceMin) : 0;
   return `${head}
     ${measureCard(st)}${whenCard(st)}${addressCard(st)}
@@ -454,7 +456,7 @@ function ratePage() {
 function whatYouPay(name) {
   const c = cityNow() || {};
   const rows = [['silai', t('price.whatSilai')], ['design', t('price.whatDesign', { name: name || '' })], ['extras', t('price.whatExtras')],
-    ['pickup', t('price.whatPickup', { fee: rs((c.fees || {}).pickupDelivery || 0) })], ['pay', t('price.whatPay', { pct: c.advancePct ?? 10, min: rs(c.advanceMin || 0) })]];
+    ['pickup', t('price.whatPickup', { fee: rs((c.fees || {}).pickupDelivery || 0) }) + ((c.fees || {}).pickupDeliveryFar ? ' ' + t('price.pickupRule', { near: rs(c.fees.pickupDelivery), far: rs(c.fees.pickupDeliveryFar), km: c.fees.farKm ?? 5 }) : '')], ['pay', t('price.whatPay', { pct: c.advancePct ?? 10, min: rs(c.advanceMin || 0) })]];
   return `<details class="wyp"><summary>ⓘ ${esc(t('price.what'))}</summary>${rows.map(([k, x]) => `<div><b>${esc(t(`price.head.${k}`))}</b>${small(x)}</div>`).join('')}</details>`;
 }
 const designPhoto = (d) => { const u = (d.photos || []).filter(Boolean)[0]; return u ? `<img src="${esc(u)}" alt="${esc(d.title)}" loading="lazy">` : pic(d.styleId, d.title); };
