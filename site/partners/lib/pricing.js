@@ -1,3 +1,4 @@
+import { distanceKm } from './matching.js';
 // Pricing and payouts (decided 26 Nov 2026). Every rupee value comes from the city
 // document (cities/{id}.fees and .commissionPct) — never typed into a screen (PY-12).
 
@@ -59,6 +60,18 @@ export function deliveryKind({ isAlteration, trialWanted }) {
 }
 
 /** Snapshot of the city's money settings, copied onto each order so later changes never alter it (D2). */
-export function orderMoneySnapshot(city) {
-  return { fees: { ...city.fees }, commissionPct: city.commissionPct };
+/**
+ * Pickup + delivery for an address (Lalit 30 Dec 2026): fees.pickupDelivery (₹59) up to fees.farKm (5 km) from the
+ * Studio pin, fees.pickupDeliveryFar (₹89) beyond it. Straight-line distance; no location known = the near price.
+ */
+export function pickupFeeFor(city, geo) {
+  const f = city?.fees || {};
+  const centre = city?.studio?.geo || city?.centre;
+  const g = Array.isArray(geo) ? geo : geo && geo.lat != null ? [geo.lat, geo.lng] : null;
+  if (f.pickupDeliveryFar == null || !g || !centre) return f.pickupDelivery;
+  return distanceKm(centre, g) > (f.farKm ?? 5) ? f.pickupDeliveryFar : f.pickupDelivery;
+}
+
+export function orderMoneySnapshot(city, geo = null) {
+  return { fees: { ...city.fees, pickupDelivery: pickupFeeFor(city, geo) }, commissionPct: city.commissionPct };
 }
