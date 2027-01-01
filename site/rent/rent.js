@@ -118,7 +118,8 @@ async function pageHome() {
     root.innerHTML = tabs('home') + head + `<div class="rt-card"><p><b>${esc(t('rent.takeSoon'))}</b></p>
       <p class="note">${lang() === 'hi' ? 'तब तक अपनी ड्रेस किराए पर देकर कमाएँ।' : 'Meanwhile, you can earn from your own outfit.'}</p>
       <a class="rt-btn" href="/rent/give/">${esc(t('rent.giveCta'))}</a></div>`
-      + (signedIn() ? '' : signInBox(lang() === 'hi' ? 'टेस्ट खाता है? साइन इन करें' : 'Have a test account? Sign in')) + how;
+      + (signedIn() ? '' : signInBox(lang() === 'hi' ? 'टेस्ट खाता है? साइन इन करें' : 'Have a test account? Sign in'));
+    // 1 Jan 2027: rental rules are being revised (Version 3.1 awaits advocate + CA), so the public view states no rules.
     wireSignIn(route); return;
   }
   if (!outfits) { root.innerHTML = tabs('home') + head + `<p class="note">${esc(t('common.loading'))}</p>`; await loadOutfits(); }
