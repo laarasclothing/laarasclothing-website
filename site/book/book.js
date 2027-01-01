@@ -467,6 +467,8 @@ function designsPage() {
 }
 // Lalit 25 Dec 2026 (app PR 165): designer outfits are priced by stitching quotes (a range) from Laara's Studio and Premium Partners.
 const cityId = () => (cityNow() || {}).id || 'bhiwani';
+// Designer shop link (laarasclothing.in/d/<username>, 1 Jan 2027): sent with bookings for 30 days; the server decides the ₹100 reward.
+const refArgs = () => { try { const r = JSON.parse(localStorage.getItem('laarasRefDesigner') || 'null'); if (r && r.u && Date.now() - r.at < 30 * 864e5) return { refDesigner: r.u, refDesignerAt: r.at }; } catch (e) {} return {}; };
 function dzPage() {
   const d = S.dz;
   if (d === undefined) return p(t('common.loading'));
@@ -872,7 +874,7 @@ async function sendCustomQuote() {
       await uploadBytes(r, await shrink(f.file), { contentType: 'image/jpeg' });
       photoUrls.push(await getDownloadURL(r));
     }
-    const res = await call('createCustomQuote', { cityId: c.id, garment: Q.garment, description: Q.description.trim(), budget: Number(Q.budget), photoUrls, eventDate: evMs(Q.event), ...cleanIdeaFields(Q), likeDesigner: null });
+    const res = await call('createCustomQuote', { ...refArgs(), cityId: c.id, garment: Q.garment, description: Q.description.trim(), budget: Number(Q.budget), photoUrls, eventDate: evMs(Q.event), ...cleanIdeaFields(Q), likeDesigner: null });
     S.cq = { ...freshCq(), sent: (res && res.quoteId) || 'sent' };
   } catch (e) { Q.err = `${t('custom.failed')}${e && e.message ? ` (${e.message})` : ''}`; Q.busy = false; }
   render();
@@ -1068,7 +1070,7 @@ const ACT = {
     if (!R || !d || R.busy || R.text.trim().length < 5) return;
     R.busy = true; R.err = ''; render();
     try {
-      const r = await call('requestDesignOrder', { designId: d.id, cityId: cityId(), quoteKey: R.key, description: R.text.trim(), fabricSource: R.fabricSource });
+      const r = await call('requestDesignOrder', { ...refArgs(), designId: d.id, cityId: cityId(), quoteKey: R.key, description: R.text.trim(), fabricSource: R.fabricSource });
       S.dzr = null;
       history.replaceState(null, '', location.pathname + location.search); // Back must not send the order again
       go(`#/quote/${r.quoteId}`);
@@ -1151,7 +1153,7 @@ async function placeBooking() {
     S.me = { ...(S.me || {}), name: a.name.trim(), address: a.line1.trim(), landmark: a.landmark.trim(), area: a.area.trim(), pincode: a.pincode.trim() };
     const style = findStyle(S.draft.sel.styleId);
     const isAlteration = style.group === 'alteration';
-    const r = await call('bookOrder', {
+    const r = await call('bookOrder', { ...refArgs(),
       waConsent: waUpdOn(), waConsentSource: 'website',
       address: a, sel: S.draft.sel, option: S.draft.option, measureMethod: st.method, pickupDay: st.day, pickupSlot: st.slot,
       measurementProfileId: st.method === 'saved' ? (S.profiles[0] && S.profiles[0].id) || null : null,

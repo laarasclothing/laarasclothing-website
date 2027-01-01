@@ -115,6 +115,7 @@ function keysFor(sig, n) {
 const clearKeys = () => { try { sessionStorage.removeItem(KEYS); } catch (e) { /* ignore */ } };
 let booking = null; // the booking still being sent, so a second tap waits for it instead of sending again
 
+const refArgs = () => { try { const r = JSON.parse(localStorage.getItem('laarasRefDesigner') || 'null'); if (r && r.u && Date.now() - r.at < 30 * 864e5) return { refDesigner: r.u, refDesignerAt: r.at }; } catch (e) {} return {}; };
 /** Books every garment with Laara's Studio. Returns [{id, name}] and the lines that failed. */
 function book(b) {
   if (!booking) booking = bookNow(b).finally(() => { booking = null; });
@@ -135,7 +136,7 @@ async function bookNow(b) {
     const option = studioOption(g.sel, c);
     if (!option || !priceSelection(g.sel, c)) { failed.push({ name: g.name, why: 'studio' }); continue; }
     try {
-      const r = await call('bookOrder', {
+      const r = await call('bookOrder', { ...refArgs(),
         waConsent: typeof b.waConsent === 'boolean' ? b.waConsent : undefined, waConsentSource: 'shop',
         address: b.address, sel: g.sel, option, measureMethod: b.measureMethod, pickupDay: b.pickupDay, pickupSlot: b.pickupSlot,
         measurementProfileId: null, trialWanted: b.trialWanted, autoMoveOk: true,
