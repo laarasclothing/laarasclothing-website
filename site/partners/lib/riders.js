@@ -8,6 +8,8 @@ const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 export const TRIAL_KINDS = ['trialDelivery', 'repeatTrial', 'kacchiTrial'];
 export const MEASURE_KINDS = ['measurement', 'measurementWithPickup'];
+/** Outfit on rent (30 Dec 2026): take it to the renter, bring it back, home trial (FitXprt-style visit, trial training needed). */
+export const RENT_TASK_KINDS = ['rentDeliver', 'rentCollect', 'rentTrial'];
 
 /** Pay for one completed task (RD-06). prevGeo = previous stop on the same run, if any. */
 export function taskPay(task, rates, prevGeo = null) {
@@ -17,6 +19,7 @@ export function taskPay(task, rates, prevGeo = null) {
     pickup: rates.stop, delivery: rates.stop, fitCheckDelivery: rates.stop, sample: rates.stop, returnToTailor: rates.stop, fixPickup: rates.stop, fixReturn: rates.stop,
     trialDelivery: rates.trial, repeatTrial: rates.trial, kacchiTrial: rates.trial,
     measurement: rates.measurement, measurementWithPickup: rates.measurementWithPickup,
+    rentDeliver: rates.stop, rentCollect: rates.stop, rentTrial: rates.trial,
   }[task.kind];
   if (base == null) throw new Error(`Unknown task kind: ${task.kind}`);
   const plainStop = base === rates.stop;
@@ -103,7 +106,7 @@ export const STUDIO_RIDER_MAX_ORDERS = 10;
 export function canTakeTask(rider, task, cashLimit, openOrderIds = []) {
   if (rider.status !== 'active') return 'notActive';
   if (rider.policeVerification?.status !== 'accepted') return 'police';
-  if (TRIAL_KINDS.includes(task.kind) && !rider.training?.trialDone) return 'trialTraining';
+  if ((TRIAL_KINDS.includes(task.kind) || task.kind === 'rentTrial') && !rider.training?.trialDone) return 'trialTraining';
   if (MEASURE_KINDS.includes(task.kind) && !(rider.type === 'fitExpert' && rider.training?.fitExpertTestPassed)) return 'fitExpertTest';
   // Studio riders are exempt from the woman-FitXprt rule (Lalit 15 Dec 2026).
   if (task.womanFitExpert && !rider.studio && !rider.training?.womanFitExpert) return 'womanRequested';
