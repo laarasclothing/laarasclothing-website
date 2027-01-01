@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Designer shop — Laara's Clothing by aRu</title>
+<meta name="description" content="Designs by a Laara's fashion designer. Stitched to your size with a trial at home in Bhiwani.">
+<meta property="og:title" content="Designer shop on Laara's">
+<meta property="og:description" content="Designs stitched to your size, with a trial at home in Bhiwani.">
+<meta name="theme-color" content="#5B2245">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Great+Vibes&family=Inter:wght@400;600;700&family=Montserrat:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+.ds-hero{background:var(--plum,#4a1942);color:#fff;padding:34px 0}
+.ds-hero .wrap{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.ds-av{width:128px;height:128px;border-radius:50%;border:4px solid #fff;background:#f9e1ea;color:var(--plum,#4a1942);display:grid;place-items:center;font:600 56px/1 'Cormorant Garamond',serif;overflow:hidden;flex:none}
+.ds-av img{width:100%;height:100%;object-fit:cover}
+.ds-id{flex:1;min-width:220px}
+.ds-id h1{font:600 clamp(32px,5vw,52px)/1.05 'Cormorant Garamond',serif;margin:0 0 6px;color:#fff}
+.ds-meta{color:#e9c15c;font-weight:600;font-size:15px}
+.ds-about{margin:8px 0 0;font-size:16px;opacity:.95;max-width:640px}
+.ds-share{background:#e9c15c;color:#2b1026;border:0;border-radius:12px;padding:13px 26px;font-weight:700;font-size:16px;cursor:pointer}
+.ds-note{background:#faf1dc;border:1px solid #e3c677;border-radius:14px;padding:14px 18px;margin:22px 0}
+.ds-note b{display:block;margin-bottom:2px}
+.ds-note a{font-weight:600}
+.ds-h{display:flex;align-items:center;gap:12px;font:600 28px/1.1 'Cormorant Garamond',serif;color:var(--plum,#4a1942);margin:26px 0 14px}
+.ds-h:after{content:"";flex:1;height:1px;background:#d9b65a}
+.ds-n{font:600 13px/1 Inter,sans-serif;background:#f6dde8;color:#8a2d5c;border-radius:999px;padding:4px 9px}
+.ds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.ds-card{display:block;background:#fff;border:1px solid #eee2e8;border-radius:14px;padding:8px;color:inherit;text-decoration:none;text-align:left;font:inherit;cursor:pointer}
+.ds-card img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:#f4eef0;display:block}
+.ds-card b{display:block;margin:8px 2px 2px;font-size:15px}
+.ds-card small{display:block;margin:0 2px;color:#7a6b73}
+.ds-card .pr{display:block;margin:0 2px 4px;font-weight:700;font-style:normal}
+.ds-fine{color:#7a6b73;font-size:14px;margin:10px 0 0}
+.ds-two{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:40px}
+.ds-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ds-steps div{background:#fff;border:1px solid #eee2e8;border-radius:12px;padding:14px 8px;text-align:center;font-weight:600;font-size:14px}
+.ds-steps i{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 8px;border-radius:50%;background:var(--plum,#4a1942);color:#fff;font-style:normal;font-size:13px}
+.ds-box{display:block;background:#fff;border:1px solid #eee2e8;border-radius:12px;padding:16px 20px;color:inherit;text-decoration:none}
+.ds-box b{display:block;margin-bottom:4px}
+.ds-form{display:grid;gap:10px;margin-top:10px;max-width:520px}
+.ds-form input{padding:11px 12px;border:1px solid #d9ccd3;border-radius:10px;font:inherit}
+.ds-form button{justify-self:start;background:var(--plum,#4a1942);color:#fff;border:0;border-radius:10px;padding:11px 20px;font-weight:700;cursor:pointer}
+.ds-msg{font-weight:600;margin-top:6px}
+.ds-empty{padding:60px 0;text-align:center}
+.ds-lb{position:fixed;inset:0;background:rgba(20,8,18,.88);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+.ds-lb.show{display:flex}
+.ds-lb img{max-width:100%;max-height:86vh;border-radius:12px}
+.ds-lb button{position:absolute;top:14px;right:16px;background:#fff;border:0;border-radius:999px;width:40px;height:40px;font-size:20px;cursor:pointer}
+.ds-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;display:none;z-index:70}
+@media (max-width:760px){.ds-two{grid-template-columns:1fr}.ds-steps{grid-template-columns:repeat(2,1fr)}.ds-hero .wrap{gap:16px}.ds-av{width:92px;height:92px;font-size:40px}.ds-share{width:100%}.ds-grid{grid-template-columns:repeat(2,1fr);gap:10px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/" aria-label="Laara's Clothing by aRu home"><img class="logo" src="/img/logo.png" alt="Laara's Clothing by aRu" width="600" height="244"></a>
+  <nav class="links">
+    <a href="/shop.html"><span data-l="en">Styles &amp; prices</span><span data-l="hi">स्टाइल और कीमतें</span></a>
+    <a href="/book/#/designs"><span data-l="en">Designer collection</span><span data-l="hi">डिज़ाइनर कलेक्शन</span></a>
+    <a href="/partners/"><span data-l="en">Partners</span><span data-l="hi">पार्टनर</span></a>
+    <a href="/contact.html"><span data-l="en">Contact</span><span data-l="hi">संपर्क</span></a>
+  </nav>
+  <button class="lang" id="langBtn" type="button">हिंदी</button>
+</div></header>
+
+<div id="shop"><div class="wrap ds-empty"><span data-l="en">Loading…</span><span data-l="hi">लोड हो रहा है…</span></div></div>
+
+<footer><div class="wrap">
+  <div class="legal">© 2027 Laara's Clothing by aRu · LAARAS CLOTHING (OPC) PRIVATE LIMITED · CIN U14101HR2026OPC153550 · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></div>
+</div></footer>
+<div class="ds-lb" id="lb"><button type="button" aria-label="Close" id="lbX">×</button><img id="lbImg" alt=""></div>
+<div class="ds-toast" id="toast"></div>
+<script src="/cities.js"></script>
+<script>
+(function(){
+  var b=document.body, btn=document.getElementById('langBtn');
+  function set(hi){b.classList.toggle('hi',hi);btn.textContent=hi?'English':'हिंदी';document.documentElement.lang=hi?'hi':'en';try{localStorage.setItem('lang',hi?'hi':'en')}catch(e){}}
+  var saved=null;try{saved=localStorage.getItem('lang')}catch(e){}
+  set(saved==='hi');
+  btn.addEventListener('click',function(){set(!b.classList.contains('hi'))});
+})();
+</script>
+<script type="module" src="/designer-shop.js"></script>
+</body>
+</html>
